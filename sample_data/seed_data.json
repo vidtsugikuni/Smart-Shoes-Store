@@ -1,0 +1,101 @@
+{
+  "categories": {
+    "sneakers": {
+      "name": "Sneakers",
+      "icon": "👟",
+      "description": "Streetwear classics & limited drops",
+      "sortOrder": 1,
+      "active": true
+    },
+    "running": {
+      "name": "Running",
+      "icon": "🏃",
+      "description": "Lightweight cushioned road & trail runners",
+      "sortOrder": 2,
+      "active": true
+    },
+    "basketball": {
+      "name": "Basketball",
+      "icon": "🏀",
+      "description": "High-top court grip & ankle support",
+      "sortOrder": 3,
+      "active": true
+    },
+    "sports": {
+      "name": "Sports",
+      "icon": "⚽",
+      "description": "Multi-sport turf, gym & training footwear",
+      "sortOrder": 4,
+      "active": true
+    },
+    "casual": {
+      "name": "Casual",
+      "icon": "👞",
+      "description": "Everyday comfort & minimalist slip-ons",
+      "sortOrder": 5,
+      "active": true
+    }
+  },
+  "products": {
+    "shoe_air_pulse_violet": {
+      "name": "Air Pulse Violet Max",
+      "description": "Engineered with dual-density React foam and breathable Flyknit mesh.",
+      "brand": "Nike",
+      "categoryId": "sneakers",
+      "price": 149.99,
+      "originalPrice": 179.99,
+      "images": [
+        "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=900&q=80"
+      ],
+      "sizes": ["39", "40", "41", "42", "43", "44"],
+      "colors": ["Purple", "Black", "White"],
+      "stock": 24,
+      "rating": 4.9,
+      "reviewCount": 2,
+      "isNewArrival": true,
+      "isPopular": true,
+      "featured": true,
+      "active": true
+    },
+    "shoe_velocity_nitro": {
+      "name": "Velocity Nitro Pro 3",
+      "description": "Carbon-infused propulsion plate paired with nitrogen-injected cushioning.",
+      "brand": "Puma",
+      "categoryId": "running",
+      "price": 165.00,
+      "originalPrice": 190.00,
+      "images": [
+        "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=900&q=80"
+      ],
+      "sizes": ["38", "39", "40", "41", "42", "43"],
+      "colors": ["Blue", "White", "Orange"],
+      "stock": 18,
+      "rating": 4.8,
+      "reviewCount": 1,
+      "isNewArrival": true,
+      "isPopular": true,
+      "featured": true,
+      "active": true
+    },
+    "shoe_court_dynasty": {
+      "name": "Court Dynasty High",
+      "description": "Full-length Zoom cushioning with multi-directional herringbone traction.",
+      "brand": "Jordan",
+      "categoryId": "basketball",
+      "price": 189.00,
+      "images": [
+        "https://images.unsplash.com/photo-1579338559194-a162d19bf842?auto=format&fit=crop&w=900&q=80"
+      ],
+      "sizes": ["40", "41", "42", "43", "44", "45"],
+      "colors": ["Red", "Black", "White"],
+      "stock": 14,
+      "rating": 4.9,
+      "reviewCount": 1,
+      "isNewArrival": false,
+      "isPopular": true,
+      "featured": true,
+      "active": true
+    }
+  }
+}

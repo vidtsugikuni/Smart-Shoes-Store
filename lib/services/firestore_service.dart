@@ -1,0 +1,317 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/constants/payment_methods.dart';
+import '../core/errors/app_exception.dart';
+import '../models/app_user.dart';
+import '../models/cart_item.dart';
+import '../models/category.dart';
+import '../models/product.dart';
+import '../models/store_order.dart';
+
+/// Central Cloud Firestore data access service for products, categories, orders, cart, and customers.
+class FirestoreService {
+  final FirebaseFirestore _db;
+
+  FirestoreService({FirebaseFirestore? db})
+      : _db = db ?? FirebaseFirestore.instance;
+
+  // ---------------------------------------------------------------------------
+  // Categories
+  // ---------------------------------------------------------------------------
+
+  Future<List<ShoeCategory>> fetchCategories({bool activeOnly = true}) async {
+    try {
+      Query<Map<String, dynamic>> query = _db.collection('categories');
+      if (activeOnly) {
+        query = query.where('active', isEqualTo: true);
+      }
+      final snap = await query.get();
+      final list = snap.docs
+          .map((d) => ShoeCategory.fromMap(d.id, d.data()))
+          .toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return list;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> saveCategory(ShoeCategory category) async {
+    try {
+      final docRef = category.id.isEmpty
+          ? _db.collection('categories').doc(
+                category.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_'),
+              )
+          : _db.collection('categories').doc(category.id);
+      await docRef.set(category.toMap(), SetOptions(merge: true));
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> deleteCategory(String id) async {
+    try {
+      await _db.collection('categories').doc(id).delete();
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Products
+  // ---------------------------------------------------------------------------
+
+  Future<List<ShoeProduct>> fetchProducts({bool activeOnly = true}) async {
+    try {
+      Query<Map<String, dynamic>> query = _db.collection('products');
+      if (activeOnly) {
+        query = query.where('active', isEqualTo: true);
+      }
+      final snap = await query.get();
+      final list = snap.docs
+          .map((d) => ShoeProduct.fromMap(d.id, d.data()))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<String> saveProduct(ShoeProduct product) async {
+    try {
+      final ref = product.id.isEmpty
+          ? _db.collection('products').doc()
+          : _db.collection('products').doc(product.id);
+      await ref.set(product.toMap(), SetOptions(merge: true));
+      return ref.id;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> deleteProduct(String id) async {
+    try {
+      await _db.collection('products').doc(id).update({'active': false});
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> addProductReview(
+    String productId,
+    List<ProductReview> reviews,
+    double averageRating,
+  ) async {
+    try {
+      await _db.collection('products').doc(productId).update({
+        'reviews': reviews.map((r) => r.toMap()).toList(),
+        'reviewCount': reviews.length,
+        'rating': double.parse(averageRating.toStringAsFixed(1)),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cart (server-synced per customer)
+  // ---------------------------------------------------------------------------
+
+  Future<void> upsertCartItem(String uid, CartItem item) async {
+    try {
+      await _db
+          .collection('cart')
+          .doc(uid)
+          .collection('items')
+          .doc(item.key)
+          .set(item.toMap(), SetOptions(merge: true));
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> removeCartItem(String uid, String key) async {
+    try {
+      await _db.collection('cart').doc(uid).collection('items').doc(key).delete();
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> clearCart(String uid) async {
+    try {
+      final snap =
+          await _db.collection('cart').doc(uid).collection('items').get();
+      if (snap.docs.isEmpty) return;
+      final batch = _db.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchCartItems(String uid) async {
+    try {
+      final snap =
+          await _db.collection('cart').doc(uid).collection('items').get();
+      return snap.docs.map((d) => d.data()).toList();
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Orders
+  // ---------------------------------------------------------------------------
+
+  Future<void> createOrder(StoreOrder order) async {
+    try {
+      await _db.runTransaction((tx) async {
+        // 1. Validate & prepare stock decrements for existing Firestore products.
+        final productUpdates = <DocumentReference<Map<String, dynamic>>, int>{};
+        for (final item in order.items) {
+          final productRef = _db.collection('products').doc(item.productId);
+          final productSnap = await tx.get(productRef);
+          if (productSnap.exists && productSnap.data() != null) {
+            final data = productSnap.data()!;
+            final isActive = data['active'] as bool? ?? true;
+            final currentStock = (data['stock'] as num? ?? 0).toInt();
+            if (!isActive) {
+              throw AppException('${item.name} is no longer available.');
+            }
+            if (currentStock < item.quantity) {
+              throw AppException(
+                'Only $currentStock left in stock for ${item.name}.',
+              );
+            }
+            productUpdates[productRef] = currentStock - item.quantity;
+          }
+        }
+
+        // 2. Read customer document before writes (Firestore transaction rule).
+        final userRef = _db.collection('users').doc(order.userId);
+        final userSnap = await tx.get(userRef);
+
+        final nowIso = DateTime.now().toUtc().toIso8601String();
+        for (final entry in productUpdates.entries) {
+          tx.update(entry.key, {
+            'stock': entry.value,
+            'updatedAt': nowIso,
+          });
+        }
+
+        if (userSnap.exists && userSnap.data() != null) {
+          final currentOrders =
+              (userSnap.data()!['totalOrders'] as num? ?? 0).toInt();
+          tx.update(userRef, {'totalOrders': currentOrders + 1});
+        }
+
+        // 3. Create order document.
+        final orderRef = _db.collection('orders').doc(order.id);
+        tx.set(orderRef, order.toMap());
+      });
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<List<StoreOrder>> fetchOrdersForUser(String userId) async {
+    try {
+      final snap = await _db
+          .collection('orders')
+          .where('userId', isEqualTo: userId)
+          .get();
+      final orders = snap.docs
+          .map((d) => StoreOrder.fromMap(d.id, d.data()))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return orders;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<List<StoreOrder>> fetchAllOrders() async {
+    try {
+      final snap = await _db.collection('orders').get();
+      final orders = snap.docs
+          .map((d) => StoreOrder.fromMap(d.id, d.data()))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return orders;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> updateOrderStatus(String orderId, String status) async {
+    try {
+      await _db.collection('orders').doc(orderId).update({
+        'status': status,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> updatePaymentStatus(String orderId, String paymentStatus) async {
+    try {
+      await _db.collection('orders').doc(orderId).update({
+        'paymentStatus': paymentStatus,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Store Payment Settings (ABA / ACLEDA)
+  // ---------------------------------------------------------------------------
+
+  Future<BankPaymentSettings> fetchBankPaymentSettings() async {
+    try {
+      final snap = await _db.collection('settings').doc('payments').get();
+      if (!snap.exists || snap.data() == null) {
+        return const BankPaymentSettings();
+      }
+      return BankPaymentSettings.fromMap(snap.data()!);
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> saveBankPaymentSettings(BankPaymentSettings settings) async {
+    try {
+      await _db.collection('settings').doc('payments').set({
+        ...settings.toMap(),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Customers (Admin)
+  // ---------------------------------------------------------------------------
+
+  Future<List<AppUser>> fetchCustomers() async {
+    try {
+      final snap = await _db.collection('users').get();
+      final users = snap.docs
+          .map((d) => AppUser.fromMap(d.id, d.data()))
+          .where((u) => !u.isAdmin)
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return users;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+}

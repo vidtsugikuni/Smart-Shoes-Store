@@ -1,0 +1,11 @@
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.firebase/
+firebase-debug.log
+lib/firebase_options.dart
+android/local.properties
+ios/Flutter/Generated.xcconfig

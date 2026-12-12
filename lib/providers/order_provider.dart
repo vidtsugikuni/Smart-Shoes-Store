@@ -1,0 +1,241 @@
+import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+import '../core/constants/payment_methods.dart';
+import '../core/errors/app_exception.dart';
+import '../models/cart_item.dart';
+import '../models/store_order.dart';
+import '../services/firestore_service.dart';
+import 'cart_provider.dart';
+
+class MonthlyOrderStat {
+  final String label;
+  final int orderCount;
+  final double revenue;
+
+  const MonthlyOrderStat({
+    required this.label,
+    required this.orderCount,
+    required this.revenue,
+  });
+}
+
+/// Manages customer order placement, history, admin fulfillment, and analytics.
+class OrderProvider extends ChangeNotifier {
+  final FirestoreService? _firestore;
+
+  List<StoreOrder> orders = [];
+  BankPaymentSettings paymentSettings = const BankPaymentSettings();
+  bool loading = false;
+  String? errorMessage;
+
+  OrderProvider({FirestoreService? firestoreService, bool enableFirebase = true})
+      : _firestore = enableFirebase ? (firestoreService ?? FirestoreService()) : firestoreService;
+
+  double get totalRevenue => orders
+      .where((o) => o.status != 'Cancelled')
+      .fold<double>(0, (sum, o) => sum + o.total);
+
+  int countByStatus(String status) =>
+      orders.where((o) => o.status == status).length;
+
+  int get pendingPaymentVerificationCount => orders
+      .where(
+        (o) =>
+            o.paymentStatus == 'Awaiting Verification' &&
+            o.status != 'Cancelled',
+      )
+      .length;
+
+  int orderCountForUser(String userId) =>
+      orders.where((o) => o.userId == userId).length;
+
+  Future<String> placeOrder({
+    required String userId,
+    required String name,
+    required String phone,
+    required String address,
+    required CartProvider cart,
+    List<CartItem>? directItems,
+    String paymentMethod = 'Cash On Delivery',
+    String paymentStatus = 'Unpaid',
+    String? paymentReference,
+    String? promoCode,
+  }) async {
+    final sourceItems = directItems ?? cart.items;
+    if (sourceItems.isEmpty) {
+      throw const AppException('Your cart is empty.');
+    }
+
+    for (final item in sourceItems) {
+      if (item.product.stock < item.quantity) {
+        throw AppException(
+          'Only ${item.product.stock} left in stock for ${item.product.name}.',
+        );
+      }
+    }
+
+    final totals = CartTotals.fromItems(sourceItems, promoCode: promoCode);
+    final id = 'SSS-${const Uuid().v4().substring(0, 6).toUpperCase()}';
+    final orderItems = sourceItems
+        .map(
+          (i) => OrderItem(
+            productId: i.product.id,
+            name: i.product.name,
+            image: i.product.images.isNotEmpty ? i.product.images.first : '',
+            price: i.product.price,
+            size: i.size,
+            color: i.color,
+            quantity: i.quantity,
+          ),
+        )
+        .toList();
+
+    final trimmedRef = paymentReference?.trim();
+    final order = StoreOrder(
+      id: id,
+      userId: userId,
+      customerName: name.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      items: orderItems,
+      subtotal: totals.subtotal,
+      deliveryFee: totals.deliveryFee,
+      discount: totals.discount,
+      total: totals.total,
+      status: 'Pending',
+      paymentMethod: paymentMethod,
+      paymentStatus: paymentStatus,
+      paymentReference:
+          (trimmedRef == null || trimmedRef.isEmpty) ? null : trimmedRef,
+      createdAt: DateTime.now(),
+    );
+
+    if (_firestore != null) {
+      await _firestore.createOrder(order);
+    }
+    orders = [order, ...orders];
+    if (directItems == null) {
+      cart.clear();
+    }
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> cancelOrder(String orderId) async {
+    final index = orders.indexWhere((o) => o.id == orderId);
+    if (index != -1 && orders[index].status != 'Pending') {
+      throw const AppException('Only Pending orders can be cancelled.');
+    }
+    await updateStatus(orderId, 'Cancelled');
+  }
+
+  Future<void> loadForUser(String userId) async {
+    if (_firestore == null) return;
+    loading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      orders = await _firestore.fetchOrdersForUser(userId);
+    } catch (e) {
+      errorMessage = AppException.fromError(e).message;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadAll() async {
+    if (_firestore == null) return;
+    loading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      orders = await _firestore.fetchAllOrders();
+    } catch (e) {
+      errorMessage = AppException.fromError(e).message;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateStatus(String orderId, String status) async {
+    if (_firestore != null) {
+      await _firestore.updateOrderStatus(orderId, status);
+    }
+    final index = orders.indexWhere((o) => o.id == orderId);
+    if (index != -1) {
+      orders[index] = orders[index].copyWith(status: status);
+      notifyListeners();
+    }
+  }
+
+  Future<void> updatePaymentStatus(
+    String orderId,
+    String paymentStatus,
+  ) async {
+    if (_firestore != null) {
+      await _firestore.updatePaymentStatus(orderId, paymentStatus);
+    }
+    final index = orders.indexWhere((o) => o.id == orderId);
+    if (index != -1) {
+      orders[index] = orders[index].copyWith(paymentStatus: paymentStatus);
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadPaymentSettings() async {
+    if (_firestore == null) return;
+    try {
+      paymentSettings = await _firestore.fetchBankPaymentSettings();
+      notifyListeners();
+    } catch (_) {
+      // Keep default merchant configuration if settings doc cannot be loaded.
+    }
+  }
+
+  Future<void> savePaymentSettings(BankPaymentSettings settings) async {
+    if (_firestore != null) {
+      await _firestore.saveBankPaymentSettings(settings);
+    }
+    paymentSettings = settings;
+    notifyListeners();
+  }
+
+  /// Generates last 6 months analytics for Sales & Monthly Orders charts.
+  List<MonthlyOrderStat> monthlyStats({int months = 6}) {
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final now = DateTime.now();
+    final buckets = <MonthlyOrderStat>[];
+
+    for (int offset = months - 1; offset >= 0; offset--) {
+      final target = DateTime(now.year, now.month - offset, 1);
+      final matching = orders.where((o) =>
+          o.createdAt.year == target.year &&
+          o.createdAt.month == target.month &&
+          o.status != 'Cancelled');
+      final revenue = matching.fold<double>(0, (s, o) => s + o.total);
+      buckets.add(
+        MonthlyOrderStat(
+          label: monthNames[target.month - 1],
+          orderCount: matching.length,
+          revenue: revenue,
+        ),
+      );
+    }
+    return buckets;
+  }
+}
