@@ -29,6 +29,9 @@ lib/firebase_options.dart
 **/*-firebase-adminsdk-*.json
 .env
 .env.*
+!.env.example
+.vercel/
+**/node_modules/
 
 # Android & iOS generated files
 android/local.properties
