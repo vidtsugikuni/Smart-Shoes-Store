@@ -16,15 +16,16 @@
 | Unit & Widget Tests | `flutter test` | **PASS** (**26 / 26** tests passed) |
 | Firestore Rules Validation | `firebase_validate_security_rules (firestore.rules)` | **PASS** (`OK: No errors detected.`) |
 | Storage Rules Validation | `firebase_validate_security_rules (storage.rules)` | **PASS** (`OK: No errors detected.`) |
+| Firestore & Storage Rules (Live Emulator) | `firebase emulators:exec --only auth,firestore,storage` | **PASS** (**20 / 20** live permission tests passed: 9 Firestore + 11 Storage) |
 | Firestore Rules Deployment | `firebase deploy --only firestore --project smart-shoe-store-92523` | **PASS** (Compiled & released) |
 | Storage Rules Deployment | `firebase deploy --only storage --project smart-shoe-store-92523` | **MANUAL ACTION REQUIRED** (Firebase Storage not initialized in Console) |
-| Flutter Web Release Build | `flutter build web --release` | **PASS** (`build/web`, 48.9s, icons tree-shaken 99.0%+) |
-| Android APK Release Build | `GRADLE_OPTS="-Dorg.gradle.java.home=.../ms-25.0.4/Contents/Home" flutter build apk --release` | **PASS** (`build/app/outputs/flutter-apk/app-release.apk`, **59.7 MB**, 173.6s) |
-| iOS Release Build (`--no-codesign`) | `flutter build ios --release --no-codesign` | **FAIL (Environment/Upstream XCFramework Signature)** — Xcode 26 reported `The signature of "grpc.xcframework" cannot be verified.` inside Firebase SwiftPM artifact `grpc-binary` |
+| Flutter Web Release Build | `flutter build web --release` | **PASS** (`build/web`, 52.4s, icons tree-shaken 99.0%+) |
+| Android APK Release Build | `GRADLE_OPTS="-Dorg.gradle.java.home=.../ms-25.0.4/Contents/Home" flutter build apk --release` | **PASS** (`build/app/outputs/flutter-apk/app-release.apk`, **59.7 MB**, 119.4s) |
+| iOS Release Build (`--no-codesign`) | `flutter clean && flutter pub get && flutter build ios --release --no-codesign` | **PASS** (`build/ios/iphoneos/Runner.app`, **43.6 MB**, 111.5s) |
 
 > **Build Toolchain Notes:**
 > - **Android APK:** AGP 9.3.1's `lintVitalAnalyzeRelease` requires JDK 21+ (`java.util.List.removeLast()`). Because Flutter's `jdk-dir` was set to OpenJDK 17, passing `GRADLE_OPTS="-Dorg.gradle.java.home=<JDK25>"` resolved the lint crash cleanly without modifying global Flutter settings.
-> - **iOS:** Building for iOS failed in Xcode 26 during binary signature verification of upstream Firebase SwiftPM `grpc.xcframework` (likely related to the system clock / certificate validity window on the prebuilt binary artifact). iOS release deployment therefore remains unverified on this machine until Xcode verifies or re-fetches updated Firebase iOS artifacts.
+> - **iOS Release:** An initial build failed in Xcode 26.2 with `The signature of "grpc.xcframework" cannot be verified.` Root-cause inspection (`codesign -dvvv` + `ls -la`) proved Google's signing certificate (`EQHXZ8M8AV`) was valid (`2024–2029`), but macOS Finder had written an unsealed `.DS_Store` file inside the cached `build/ios/SourcePackages/artifacts/grpc-binary/grpc/grpc.xcframework/` bundle. Running `flutter clean && flutter pub get` restored pristine SwiftPM artifacts and `flutter build ios --release --no-codesign` succeeded cleanly (`Runner.app`, 43.6 MB) with signature verification intact.
 
 ---
 
@@ -77,3 +78,13 @@
 | QA-05 | `StorageService` silently forced unknown extensions to `.jpg` and lacked size/progress/deletion | Missing validation & `snapshotEvents` handling | Added strict JPG/JPEG/PNG/WebP + 5 MB validation, progress callbacks, thumbnail previews, Replace/Remove UI, and `deleteImageByUrl`; verified in test #10. |
 | QA-06 | `firestore.rules` allowed creating orders with arbitrary `paymentStatus` | `orders/{id}` create rule did not restrict `paymentStatus` | Restricted customer order creation strictly to `paymentStatus in ['Unpaid', 'Awaiting Verification']`, preventing self-marked `Paid` orders; validated & deployed. |
 | QA-07 | Unresolved Git merge conflict markers in `README.md` & tracked `.DS_Store` files | Prior rebase conflict left markers in `README.md` | Rewrote `README.md` cleanly, updated `.gitignore`, and untracked `.DS_Store`/IDE files via `git rm --cached`. |
+| QA-08 | iOS build failed: `The signature of "grpc.xcframework" cannot be verified.` | macOS Finder wrote an unsealed `.DS_Store` file into cached `build/ios/SourcePackages/artifacts/grpc-binary/grpc/grpc.xcframework/` | Cleared corrupted build cache with `flutter clean && flutter pub get`; Xcode 26.2 verified Google's genuine signature and built `Runner.app` (43.6 MB) cleanly. |
+
+---
+
+## 4. Live Firebase Emulator Security Rules Verification (20 / 20 Passed)
+
+Executed locally against `firestore.rules` and `storage.rules` using `firebase emulators:exec --only auth,firestore,storage` (zero production impact):
+
+- **Cloud Firestore Rules (9 / 9 PASS):** Customer signup with `role='customer'` allowed; customer signup with `role='admin'` denied (403); role escalation `customer -> admin` denied (403); reading another user's profile denied (403); modifying product price denied (403); creating order self-marked `Paid` denied (403); creating bank order with `Awaiting Verification` allowed; reading another customer's order denied (403); admin verifying payment to `Paid` allowed.
+- **Firebase Storage Rules (11 / 11 PASS):** Admin upload valid JPEG to `products/{id}/{img}` allowed; admin upload `application/pdf` denied (403); public unauthenticated read of product image allowed; unauthenticated upload to `products/` denied (403); customer upload and delete on `products/` denied (403); admin replace (WebP) and delete of product image allowed; customer upload to own `users/{uid}/profile/` allowed; unauthenticated read of profile avatar denied (403); cross-user upload to another customer's profile denied (403).

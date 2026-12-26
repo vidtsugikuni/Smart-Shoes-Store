@@ -9,8 +9,8 @@
 - **OS:** macOS (Apple Silicon M1/M2/M3 or Intel), Windows, or Linux (macOS + Xcode required for iOS builds)
 - **Flutter SDK:** 3.x (verified on Flutter 3.50.1 / Dart 3.14.0)
 - **IDE:** VS Code (with Flutter & Dart extensions) or Android Studio
-- **Android Builds:** Android SDK + OpenJDK 17
-- **iOS Builds (macOS):** Xcode + CocoaPods
+- **Android Builds:** Android SDK + OpenJDK 21 or 25 (AGP 9.3.1 requires JDK 21+ for release lint; pass `GRADLE_OPTS="-Dorg.gradle.java.home=<JDK21_OR_25>"` if Flutter's `jdk-dir` is set to JDK 17)
+- **iOS Builds (macOS):** Xcode 26+ (Swift Package Manager) + CocoaPods
 - **Web Builds:** Google Chrome
 - **Cloud CLI:** Node.js 18+, `firebase-tools`, and `flutterfire_cli`
 
@@ -26,15 +26,20 @@ cd Smart-Shoes-Store
 flutter pub get
 ```
 
-## 3. Firebase Configuration
-1. Log in to Firebase CLI:
+## 3. Firebase Configuration & Regenerating `lib/firebase_options.dart`
+
+> **Security Note:** `lib/firebase_options.dart` is intentionally excluded from Git and the submission ZIP via `.gitignore`. Regenerate it locally in two commands before running or building the app:
+
+1. Install the FlutterFire CLI (one-time) and log in to Firebase CLI:
    ```bash
+   dart pub global activate flutterfire_cli
    firebase login
    ```
-2. Generate `lib/firebase_options.dart`, `android/app/google-services.json`, and `ios/Runner/GoogleService-Info.plist`:
+2. Regenerate `lib/firebase_options.dart`, `android/app/google-services.json`, and `ios/Runner/GoogleService-Info.plist` for project `smart-shoe-store-92523`:
    ```bash
-   flutterfire configure --project=smart-shoe-store-92523
+   flutterfire configure --project=smart-shoe-store-92523 --platforms=android,ios,web
    ```
+   Verify that `storageBucket` in `lib/firebase_options.dart` is `smart-shoe-store-92523.firebasestorage.app`.
 3. In Firebase Console (`https://console.firebase.google.com/project/smart-shoe-store-92523`):
    - Enable **Authentication → Sign-in method → Email/Password**.
    - Ensure **Cloud Firestore** `(default)` native database is created.
@@ -70,8 +75,8 @@ flutter test
 
 # Production builds
 flutter build web --release
-flutter build apk --release
-flutter build ios --release --no-codesign   # macOS only
+flutter build apk --release                   # Requires JDK 21+ for AGP 9.3.1
+flutter build ios --release --no-codesign     # macOS only (run `flutter clean` first if Finder wrote `.DS_Store` into build caches)
 ```
 
 ## 7. Deploy to Firebase Hosting
