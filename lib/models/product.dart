@@ -58,6 +58,7 @@ class ShoeProduct {
   final double price;
   final double? originalPrice;
   final List<String> images;
+  final Map<String, String> imagePublicIds;
   final List<String> sizes;
   final List<String> colors;
   final int stock;
@@ -79,6 +80,7 @@ class ShoeProduct {
     required this.price,
     this.originalPrice,
     this.images = const [],
+    this.imagePublicIds = const {},
     this.sizes = const [],
     this.colors = const [],
     this.stock = 0,
@@ -107,6 +109,7 @@ class ShoeProduct {
     double? price,
     double? originalPrice,
     List<String>? images,
+    Map<String, String>? imagePublicIds,
     List<String>? sizes,
     List<String>? colors,
     int? stock,
@@ -127,6 +130,7 @@ class ShoeProduct {
       price: price ?? this.price,
       originalPrice: originalPrice ?? this.originalPrice,
       images: images ?? this.images,
+      imagePublicIds: imagePublicIds ?? this.imagePublicIds,
       sizes: sizes ?? this.sizes,
       colors: colors ?? this.colors,
       stock: stock ?? this.stock,
@@ -158,6 +162,16 @@ class ShoeProduct {
         .map((r) => ProductReview.fromMap(Map<String, dynamic>.from(r)))
         .toList();
 
+    final rawPublicIds = m['imagePublicIds'];
+    final parsedPublicIds = <String, String>{};
+    if (rawPublicIds is Map) {
+      rawPublicIds.forEach((k, v) {
+        if (k != null && v != null && v.toString().trim().isNotEmpty) {
+          parsedPublicIds[k.toString()] = v.toString();
+        }
+      });
+    }
+
     return ShoeProduct(
       id: id,
       name: (m['name'] ?? '').toString(),
@@ -167,6 +181,7 @@ class ShoeProduct {
       price: (m['price'] as num? ?? 0).toDouble(),
       originalPrice: (m['originalPrice'] as num?)?.toDouble(),
       images: List<String>.from(m['images'] ?? const []),
+      imagePublicIds: parsedPublicIds,
       sizes: List<String>.from(m['sizes'] ?? const []),
       colors: List<String>.from(m['colors'] ?? const []),
       stock: (m['stock'] as num? ?? 0).toInt(),
@@ -189,6 +204,7 @@ class ShoeProduct {
         'price': price,
         if (originalPrice != null) 'originalPrice': originalPrice,
         'images': images,
+        if (imagePublicIds.isNotEmpty) 'imagePublicIds': imagePublicIds,
         'sizes': sizes,
         'colors': colors,
         'stock': stock,

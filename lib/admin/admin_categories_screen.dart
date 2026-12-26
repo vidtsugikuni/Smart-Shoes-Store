@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
@@ -6,7 +8,9 @@ import '../core/widgets/empty_state.dart';
 import '../models/category.dart';
 import '../providers/category_provider.dart';
 import '../providers/product_provider.dart';
+import '../services/storage_service.dart';
 import '../utils/validators.dart';
+import '../widgets/shoe_image.dart';
 
 /// Admin Category Management screen supporting full CRUD for Sneakers, Running, Basketball, Casual, and Sports.
 class AdminCategoriesScreen extends StatelessWidget {
@@ -110,14 +114,20 @@ class AdminCategoriesScreen extends StatelessWidget {
                                                 borderRadius:
                                                     BorderRadius.circular(14),
                                               ),
-                                              child: Center(
-                                                child: Text(
-                                                  cat.icon,
-                                                  style: const TextStyle(
-                                                    fontSize: 24,
-                                                  ),
-                                                ),
-                                              ),
+                                              child: cat.imageUrl.isNotEmpty
+                                                  ? ShoeImage(
+                                                      imageUrl: cat.imageUrl,
+                                                      borderRadius: 14,
+                                                      fallbackIconSize: 22,
+                                                    )
+                                                  : Center(
+                                                      child: Text(
+                                                        cat.icon,
+                                                        style: const TextStyle(
+                                                          fontSize: 24,
+                                                        ),
+                                                      ),
+                                                    ),
                                             ),
                                             const SizedBox(width: 12),
                                             Expanded(
@@ -235,15 +245,23 @@ class AdminCategoriesScreen extends StatelessWidget {
     final orderCtrl =
         TextEditingController(text: '${category?.sortOrder ?? 1}');
     String selectedIcon = category?.icon ?? '👟';
+    String existingImageUrl = category?.imageUrl ?? '';
+    bool removeExistingImage = false;
+    XFile? pickedFile;
+    Uint8List? pickedPreview;
+    bool saving = false;
+    double uploadProgress = 0.0;
+    String? uploadError;
     bool active = category?.active ?? true;
 
     await showDialog<void>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
           title: Text(category == null ? 'Add Category' : 'Edit Category'),
           content: SizedBox(
-            width: 420,
+            width: 460,
             child: Form(
               key: formKey,
               child: SingleChildScrollView(
@@ -274,7 +292,123 @@ class AdminCategoriesScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     const Text(
-                      'Icon',
+                      'Category Image (Optional, JPG/PNG/WebP ≤ 5 MB)',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (pickedPreview != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              pickedPreview!,
+                              width: 56,
+                              height: 56,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else if (existingImageUrl.isNotEmpty &&
+                            !removeExistingImage)
+                          SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: ShoeImage(
+                              imageUrl: existingImageUrl,
+                              borderRadius: 12,
+                              fallbackIconSize: 22,
+                            ),
+                          ),
+                        if (pickedPreview != null ||
+                            (existingImageUrl.isNotEmpty &&
+                                !removeExistingImage))
+                          const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final picker = ImagePicker();
+                                  final file = await picker.pickImage(
+                                    source: ImageSource.gallery,
+                                  );
+                                  if (file == null) return;
+                                  try {
+                                    final bytes = await file.readAsBytes();
+                                    StorageService.validateImageFile(
+                                      fileName: file.name,
+                                      byteLength: bytes.lengthInBytes,
+                                      mimeType: file.mimeType,
+                                    );
+                                    setModalState(() {
+                                      pickedFile = file;
+                                      pickedPreview = bytes;
+                                      removeExistingImage = false;
+                                      uploadError = null;
+                                    });
+                                  } catch (e) {
+                                    setModalState(
+                                      () => uploadError = e.toString(),
+                                    );
+                                  }
+                                },
+                          icon: const Icon(Icons.cloud_upload_outlined),
+                          label: Text(
+                            (pickedFile != null ||
+                                    (existingImageUrl.isNotEmpty &&
+                                        !removeExistingImage))
+                                ? 'Replace Image'
+                                : 'Upload Image',
+                          ),
+                        ),
+                        if (pickedFile != null ||
+                            (existingImageUrl.isNotEmpty &&
+                                !removeExistingImage)) ...[
+                          const SizedBox(width: 6),
+                          IconButton(
+                            tooltip: 'Remove image',
+                            onPressed: saving
+                                ? null
+                                : () => setModalState(() {
+                                      pickedFile = null;
+                                      pickedPreview = null;
+                                      removeExistingImage = true;
+                                    }),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.error,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (uploadError != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        uploadError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    if (saving && pickedFile != null) ...[
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: uploadProgress > 0 ? uploadProgress : null,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Uploading category image... ${(uploadProgress * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.muted(context),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Fallback Icon',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
@@ -306,25 +440,60 @@ class AdminCategoriesScreen extends StatelessWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
+              onPressed: saving ? null : () => Navigator.pop(ctx),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                final model = ShoeCategory(
-                  id: category?.id ?? '',
-                  name: nameCtrl.text.trim(),
-                  icon: selectedIcon,
-                  description: descCtrl.text.trim(),
-                  sortOrder: int.tryParse(orderCtrl.text.trim()) ?? 1,
-                  active: active,
-                );
-                await context.read<CategoryProvider>().save(model);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setModalState(() {
+                        saving = true;
+                        uploadError = null;
+                      });
+                      try {
+                        final model = ShoeCategory(
+                          id: category?.id ?? '',
+                          name: nameCtrl.text.trim(),
+                          icon: selectedIcon,
+                          imageUrl: existingImageUrl,
+                          imagePublicId: category?.imagePublicId ?? '',
+                          description: descCtrl.text.trim(),
+                          sortOrder: int.tryParse(orderCtrl.text.trim()) ?? 1,
+                          active: active,
+                        );
+                        await context.read<CategoryProvider>().save(
+                          model,
+                          newImageFile: pickedFile,
+                          removeExistingImage: removeExistingImage,
+                          onUploadProgress: (progress) {
+                            if (ctx.mounted) {
+                              setModalState(() => uploadProgress = progress);
+                            }
+                          },
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setModalState(() {
+                            saving = false;
+                            uploadError = e.toString();
+                          });
+                        }
+                      }
+                    },
               style: ElevatedButton.styleFrom(minimumSize: const Size(110, 42)),
-              child: const Text('Save'),
+              child: saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Save'),
             ),
           ],
         ),

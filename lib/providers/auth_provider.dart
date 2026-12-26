@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import '../core/errors/app_exception.dart';
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../services/storage_service.dart';
 
 /// Manages authentication state, user profile, favorites, and admin customer list.
 class AuthProvider extends ChangeNotifier {
   final AuthService? _authService;
   final FirestoreService? _firestoreService;
+  final StorageService? _storageService;
   StreamSubscription<User?>? _authSub;
 
   AppUser? profile;
@@ -21,12 +24,16 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider({
     AuthService? authService,
     FirestoreService? firestoreService,
+    StorageService? storageService,
     bool listenToAuth = true,
   })  : _authService =
             listenToAuth ? (authService ?? AuthService()) : authService,
         _firestoreService = listenToAuth
             ? (firestoreService ?? FirestoreService())
-            : firestoreService {
+            : firestoreService,
+        _storageService = listenToAuth
+            ? (storageService ?? StorageService())
+            : storageService {
     if (listenToAuth && _authService != null) {
       _authSub = _authService.authStateChanges().listen(_handleAuthChanged);
     } else {
@@ -173,6 +180,57 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     if (_authService != null) {
       await _authService.updateUserProfile(updated);
+    }
+  }
+
+  /// Uploads, replaces, or removes the signed-in user's own Cloudinary profile avatar.
+  Future<void> updateProfilePhoto({
+    XFile? newPhotoFile,
+    bool removePhoto = false,
+    void Function(double progress)? onUploadProgress,
+  }) async {
+    final current = profile;
+    if (current == null) {
+      throw const AppException('Please sign in to manage your profile photo.');
+    }
+    final storage = _storageService ?? StorageService();
+    final previousUrl = current.photoUrl;
+    final previousPublicId = current.photoPublicId;
+
+    String nextUrl = removePhoto ? '' : previousUrl;
+    String nextPublicId = removePhoto ? '' : previousPublicId;
+
+    if (newPhotoFile != null) {
+      final uploaded = await storage.uploadUserProfileImage(
+        userId: current.id,
+        file: newPhotoFile,
+        onProgress: onUploadProgress,
+      );
+      nextUrl = uploaded.secureUrl;
+      nextPublicId = uploaded.publicId;
+    }
+
+    final updated = current.copyWith(
+      photoUrl: nextUrl,
+      photoPublicId: nextPublicId,
+    );
+    profile = updated;
+    notifyListeners();
+    if (_authService != null) {
+      await _authService.updateUserProfile(updated);
+    }
+
+    if (previousUrl.isNotEmpty &&
+        (removePhoto || newPhotoFile != null) &&
+        previousUrl != nextUrl) {
+      await storage
+          .deleteImage(
+            imageUrl: previousUrl,
+            publicId: previousPublicId,
+            target: 'profile',
+            entityId: current.id,
+          )
+          .catchError((_) {});
     }
   }
 

@@ -3,6 +3,8 @@ class ShoeCategory {
   final String id;
   final String name;
   final String icon;
+  final String imageUrl;
+  final String imagePublicId;
   final String description;
   final int sortOrder;
   final bool active;
@@ -11,6 +13,8 @@ class ShoeCategory {
     required this.id,
     required this.name,
     this.icon = '👟',
+    this.imageUrl = '',
+    this.imagePublicId = '',
     this.description = '',
     this.sortOrder = 0,
     this.active = true,
@@ -20,6 +24,8 @@ class ShoeCategory {
     String? id,
     String? name,
     String? icon,
+    String? imageUrl,
+    String? imagePublicId,
     String? description,
     int? sortOrder,
     bool? active,
@@ -28,6 +34,8 @@ class ShoeCategory {
       id: id ?? this.id,
       name: name ?? this.name,
       icon: icon ?? this.icon,
+      imageUrl: imageUrl ?? this.imageUrl,
+      imagePublicId: imagePublicId ?? this.imagePublicId,
       description: description ?? this.description,
       sortOrder: sortOrder ?? this.sortOrder,
       active: active ?? this.active,
@@ -39,6 +47,8 @@ class ShoeCategory {
       id: id,
       name: (map['name'] ?? '').toString(),
       icon: (map['icon'] ?? '👟').toString(),
+      imageUrl: (map['imageUrl'] ?? '').toString(),
+      imagePublicId: (map['imagePublicId'] ?? '').toString(),
       description: (map['description'] ?? '').toString(),
       sortOrder: (map['sortOrder'] as num? ?? 0).toInt(),
       active: map['active'] as bool? ?? true,
@@ -48,6 +58,8 @@ class ShoeCategory {
   Map<String, dynamic> toMap() => {
         'name': name,
         'icon': icon,
+        if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
+        if (imagePublicId.isNotEmpty) 'imagePublicId': imagePublicId,
         'description': description,
         'sortOrder': sortOrder,
         'active': active,

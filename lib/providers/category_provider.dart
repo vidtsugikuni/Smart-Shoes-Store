@@ -1,23 +1,32 @@
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 import '../core/errors/app_exception.dart';
 import '../models/category.dart';
 import '../services/firestore_service.dart';
+import '../services/storage_service.dart';
 import '../utils/sample_data.dart';
 
 /// Manages shoe categories for customer browsing and admin CRUD.
 class CategoryProvider extends ChangeNotifier {
   final FirestoreService? _firestore;
+  final StorageService? _storage;
 
   List<ShoeCategory> categories = [];
   bool loading = false;
   bool usingDemoData = false;
   String? errorMessage;
 
-  CategoryProvider(
-      {FirestoreService? firestoreService, bool enableFirebase = true})
-      : _firestore = enableFirebase
+  CategoryProvider({
+    FirestoreService? firestoreService,
+    StorageService? storageService,
+    bool enableFirebase = true,
+  })  : _firestore = enableFirebase
             ? (firestoreService ?? FirestoreService())
-            : firestoreService;
+            : firestoreService,
+        _storage = enableFirebase
+            ? (storageService ?? StorageService())
+            : storageService;
 
   List<ShoeCategory> get activeCategories =>
       categories.where((c) => c.active).toList();
@@ -51,10 +60,55 @@ class CategoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> save(ShoeCategory category) async {
+  Future<void> save(
+    ShoeCategory category, {
+    XFile? newImageFile,
+    bool removeExistingImage = false,
+    void Function(double progress)? onUploadProgress,
+  }) async {
     if (_firestore == null) return;
     try {
-      await _firestore.saveCategory(category);
+      final docId = category.id.isEmpty
+          ? category.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+          : category.id;
+      final safeId = docId.isEmpty ? const Uuid().v4().substring(0, 8) : docId;
+
+      final previousUrl = category.imageUrl;
+      final previousPublicId = category.imagePublicId;
+      String nextUrl = removeExistingImage ? '' : previousUrl;
+      String nextPublicId = removeExistingImage ? '' : previousPublicId;
+
+      if (newImageFile != null && _storage != null) {
+        final uploaded = await _storage.uploadCategoryImage(
+          categoryId: safeId,
+          file: newImageFile,
+          onProgress: onUploadProgress,
+        );
+        nextUrl = uploaded.secureUrl;
+        nextPublicId = uploaded.publicId;
+      }
+
+      final toSave = category.copyWith(
+        id: safeId,
+        imageUrl: nextUrl,
+        imagePublicId: nextPublicId,
+      );
+      await _firestore.saveCategory(toSave);
+
+      final shouldDeletePrevious = previousUrl.isNotEmpty &&
+          (removeExistingImage || newImageFile != null) &&
+          previousUrl != nextUrl;
+      if (shouldDeletePrevious && _storage != null) {
+        await _storage
+            .deleteImage(
+              imageUrl: previousUrl,
+              publicId: previousPublicId,
+              target: 'category',
+              entityId: safeId,
+            )
+            .catchError((_) {});
+      }
+
       await load(activeOnly: false);
     } catch (e) {
       throw AppException.fromError(e);
@@ -64,7 +118,20 @@ class CategoryProvider extends ChangeNotifier {
   Future<void> delete(String id) async {
     if (_firestore == null) return;
     try {
+      final existing = findById(id);
       await _firestore.deleteCategory(id);
+      if (existing != null &&
+          existing.imageUrl.isNotEmpty &&
+          _storage != null) {
+        await _storage
+            .deleteImage(
+              imageUrl: existing.imageUrl,
+              publicId: existing.imagePublicId,
+              target: 'category',
+              entityId: existing.id,
+            )
+            .catchError((_) {});
+      }
       await load(activeOnly: false);
     } catch (e) {
       throw AppException.fromError(e);

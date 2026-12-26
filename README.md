@@ -88,7 +88,7 @@ smart_shoe_store/
 ├── lib/
 │   ├── main.dart                  # Firebase initialization & MultiProvider root
 │   ├── app.dart                   # MaterialApp.router with Light/Dark themeMode
-│   ├── config/theme.dart          # Material Design 3 light & dark themes
+│   ├── config/                    # Material 3 themes & CloudinaryConfig (zero secrets)
 │   ├── core/
 │   │   ├── constants/             # AppColors, AppConstants, PaymentMethods (KHQR)
 │   │   ├── errors/                # AppException & Firebase error mapping
@@ -96,16 +96,17 @@ smart_shoe_store/
 │   ├── models/                    # AppUser, ShoeCategory, ShoeProduct, CartItem, StoreOrder
 │   ├── providers/                 # Auth, Category, Product, Cart, Order, Theme providers
 │   ├── routes/app_router.dart     # Role-guarded GoRouter navigation
-│   ├── services/                  # AuthService, FirestoreService, StorageService, SeedService
+│   ├── services/                  # AuthService, FirestoreService, StorageService (Cloudinary), SeedService
 │   ├── screens/                   # Splash, Onboarding, Auth & Customer storefront screens
 │   ├── admin/                     # Admin Login, Shell, Dashboard, Products, Categories, Orders, Customers, Settings
 │   ├── widgets/                   # AppLogo, ProductCard, BannerSlider, BankPaymentDialog, StatusBadge, ThemeToggleButton
 │   └── utils/                     # Formatters, Validators, SampleData
-├── test/widget_test.dart          # 26 automated unit & widget tests
+├── cloudinary_signer/             # Free-tier (Vercel/Render) Firebase-verified Cloudinary signer & delete backend
+├── test/widget_test.dart          # 30 automated unit & widget tests
 ├── docs/                          # Diagrams, Final Report, Presentation, Defense Q&A, Manuals, Screenshots
 ├── firestore.rules                # Cloud Firestore role-based & transaction security rules
-├── storage.rules                  # Firebase Storage image validation & role rules
-├── firebase.json                  # Hosting, Firestore & Storage configuration
+├── storage.rules                  # Reference Storage rules (production media uses Cloudinary Free)
+├── firebase.json                  # Hosting & Firestore configuration
 └── pubspec.yaml
 ```
 
@@ -128,20 +129,27 @@ flutter pub get
 
 ---
 
-## 9. Firebase Setup
+## 9. Firebase (Spark Free) & Cloudinary Setup
 
-1. Authenticate and link your Firebase project (`smart-shoe-store-92523` or your own project):
+1. Authenticate and link your Firebase project (`smart-shoe-store-92523` on the **Spark Free plan** — no credit card required):
    ```bash
    firebase login
-   flutterfire configure
+   flutterfire configure --project=smart-shoe-store-92523 --platforms=android,ios,web
    ```
    *(Note: `lib/firebase_options.dart` is ignored in `.gitignore` so project-specific configuration stays outside public version control.)*
-2. Enable **Authentication (Email/Password)**, **Cloud Firestore**, and **Firebase Storage** in Firebase Console.
-3. Deploy security rules and indexes:
+2. Enable **Authentication (Email/Password)** and **Cloud Firestore** in Firebase Console, then deploy Firestore rules:
    ```bash
    firebase deploy --only firestore
-   firebase deploy --only storage
    ```
+3. **Cloudinary Free Plan + Secure Signer Backend (Zero Credit Card, Zero Secrets in Flutter):**
+   - Create a free account at [cloudinary.com](https://cloudinary.com/users/register_free) and note your **Cloud Name**, **API Key**, and **API Secret**.
+   - Deploy [`cloudinary_signer/`](cloudinary_signer/README.md) to **Vercel Hobby Free** (no credit card) or **Render Free** with environment variables `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `FIREBASE_SERVICE_ACCOUNT_JSON`.
+   - Run Flutter with your public Cloud Name and signer HTTPS URL:
+     ```bash
+     flutter run -d chrome \
+       --dart-define=CLOUDINARY_CLOUD_NAME=your_cloud_name \
+       --dart-define=CLOUDINARY_SIGNER_URL=https://your-signer.vercel.app
+     ```
 4. Create an administrator account by registering a user and setting `role: "admin"` on `users/{uid}` in Cloud Firestore Console (self-registration enforces `role: "customer"`).
 
 ---
@@ -152,17 +160,17 @@ Cloud Firestore collections and subcollections implemented in the project:
 
 | Path | Purpose | Key Fields |
 | :--- | :--- | :--- |
-| `users/{uid}` | Customer & Admin profiles | `name`, `email`, `phone`, `role`, `address`, `favoriteIds[]` *(embedded)*, `totalOrders`, `createdAt` |
-| `categories/{categoryId}` | Footwear categories | `name`, `icon`, `description`, `sortOrder`, `active` |
-| `products/{productId}` | Shoe catalog & inventory | `name`, `description`, `brand`, `categoryId`, `price`, `originalPrice`, `images[]`, `sizes[]`, `colors[]`, `stock`, `rating`, `reviewCount`, `reviews[]` *(embedded)*, `isNewArrival`, `isPopular`, `featured`, `active` |
+| `users/{uid}` | Customer & Admin profiles | `name`, `email`, `phone`, `role`, `address`, `photoUrl`, `photoPublicId`, `favoriteIds[]` *(embedded)*, `totalOrders`, `createdAt` |
+| `categories/{categoryId}` | Footwear categories | `name`, `icon`, `imageUrl`, `imagePublicId`, `description`, `sortOrder`, `active` |
+| `products/{productId}` | Shoe catalog & inventory | `name`, `description`, `brand`, `categoryId`, `price`, `originalPrice`, `images[]`, `imagePublicIds{}` *(Cloudinary IDs)*, `sizes[]`, `colors[]`, `stock`, `rating`, `reviewCount`, `reviews[]` *(embedded)*, `isNewArrival`, `isPopular`, `featured`, `active` |
 | `cart/{uid}/items/{itemKey}` | Per-user synced cart *(subcollection)* | `productId`, `productName`, `brand`, `image`, `price`, `size`, `color`, `quantity`, `updatedAt` |
 | `orders/{orderId}` | Customer orders & payments | `userId`, `customerName`, `phone`, `address`, `items[]` *(embedded)*, `subtotal`, `deliveryFee`, `discount`, `total`, `status`, `paymentMethod`, `paymentStatus`, `paymentReference`, `createdAt`, `updatedAt` |
 | `settings/payments` | Store ABA & ACLEDA KHQR config | `abaAccountName`, `abaAccountNumber`, `abaKhqrId`, `acledaAccountName`, `acledaAccountNumber`, `acledaKhqrId`, `updatedAt` |
 
-Firebase Storage folder paths (`storage.rules`):
-- `products/{productId}/{imageId}` (public read, admin write/delete, ≤ 5 MB)
-- `categories/{categoryId}/{imageId}` (public read, admin write/delete, ≤ 5 MB)
-- `users/{userId}/profile/{imageId}` (owner/admin read, write, delete, ≤ 5 MB)
+Cloudinary managed folder paths (signed via `cloudinary_signer/` after Firebase Auth + Firestore role verification):
+- `m3_shoes_store/products/{productId}/{assetId}` (public CDN read, **admin-only** signed upload & delete, JPG/PNG/WebP ≤ 5 MB)
+- `m3_shoes_store/categories/{categoryId}/{assetId}` (public CDN read, **admin-only** signed upload & delete, JPG/PNG/WebP ≤ 5 MB)
+- `m3_shoes_store/users/{userId}/profile/{assetId}` (**owner or admin** signed upload & delete, JPG/PNG/WebP ≤ 5 MB)
 
 ---
 
@@ -194,6 +202,7 @@ Firebase Storage folder paths (`storage.rules`):
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
+node --test cloudinary_signer/test/signer.test.mjs
 ```
 
 See [docs/testing/Testing_Report.md](docs/testing/Testing_Report.md) for the full automated and manual QA test matrix.
@@ -223,7 +232,7 @@ See [docs/testing/Testing_Report.md](docs/testing/Testing_Report.md) for the ful
 ## 16. Known Limitations
 
 - **Bank Payment Verification:** ABA Bank and ACLEDA Bank KHQR transfers are confirmed via manual admin verification (`Awaiting Verification` → `Paid`) rather than automated live banking webhook APIs, which require registered business merchant contracts.
-- **Firebase Storage Activation:** Firebase Storage upload rules and service code are implemented and validated; uploading local files directly to the live cloud bucket requires activating Storage once in Firebase Console (`Get Started`) and running `firebase deploy --only storage`.
+- **Cloudinary Signer Deployment:** Because Firebase Storage requires Blaze billing (credit card), media uploads use **Cloudinary Free + `cloudinary_signer/`**. Live device uploads require setting your public Cloudinary Cloud Name and deploying `cloudinary_signer/` on Vercel Hobby Free / Render Free with your server-side environment variables; existing external image URLs continue displaying immediately.
 - **Single-Currency Display Base:** Prices are stored in USD and converted to KHR (`4,100 KHR/USD`) inside the KHQR payment dialog using a fixed display rate.
 
 ---

@@ -97,6 +97,8 @@ class AuthService {
           'name': user.name,
           'phone': user.phone,
           'address': user.address,
+          'photoUrl': user.photoUrl,
+          'photoPublicId': user.photoPublicId,
           'favoriteIds': user.favoriteIds,
         },
         SetOptions(merge: true),

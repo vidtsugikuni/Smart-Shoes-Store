@@ -13,7 +13,7 @@ import '../utils/formatters.dart';
 import '../utils/validators.dart';
 import '../widgets/shoe_image.dart';
 
-/// Admin Product Management screen supporting Add, Edit, Delete, multiple Firebase Storage images, sizes, colors, and stock.
+/// Admin Product Management screen supporting Add, Edit, Delete, multiple Cloudinary images, sizes, colors, and stock.
 class AdminProductsScreen extends StatefulWidget {
   const AdminProductsScreen({super.key});
 
@@ -61,7 +61,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                       ),
                     ),
                     Text(
-                      'Add, edit, or remove shoes and manage Firebase Storage photos.',
+                      'Add, edit, or remove shoes and manage Cloudinary photos.',
                       style: TextStyle(color: AppColors.muted(context)),
                     ),
                   ],
@@ -776,6 +776,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                           price: double.parse(priceCtrl.text.trim()),
                           originalPrice: product?.originalPrice,
                           images: existingUrls,
+                          imagePublicIds: product?.imagePublicIds ?? const {},
                           sizes: selectedSizes.isEmpty
                               ? ['40', '41']
                               : selectedSizes.toList(),

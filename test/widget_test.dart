@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_shoe_store/admin/admin_dashboard_screen.dart';
 import 'package:smart_shoe_store/admin/admin_orders_screen.dart';
@@ -593,13 +598,19 @@ void main() {
         throwsA(isA<AppException>()),
       );
       expect(
-        StorageService.isFirebaseStorageUrl(
-          'https://firebasestorage.googleapis.com/v0/b/smart-shoe-store-92523/o/products%2Fp1%2Fa.jpg',
+        StorageService.isCloudinaryUrl(
+          'https://res.cloudinary.com/demo/image/upload/v1700000000/m3_shoes_store/products/p1/shoe.jpg',
         ),
         isTrue,
       );
       expect(
-        StorageService.isFirebaseStorageUrl(
+        StorageService.extractPublicIdFromUrl(
+          'https://res.cloudinary.com/demo/image/upload/v1700000000/m3_shoes_store/products/p1/shoe.jpg',
+        ),
+        'm3_shoes_store/products/p1/shoe',
+      );
+      expect(
+        StorageService.isCloudinaryUrl(
           'https://images.unsplash.com/photo-1234',
         ),
         isFalse,
@@ -942,6 +953,211 @@ void main() {
       router.go('/admin');
       await tester.pumpAndSettle();
       expect(find.text('Smart Shoe Store Admin'), findsOneWidget);
+    });
+
+    test('Models preserve Cloudinary public IDs alongside legacy external URLs',
+        () {
+      const cdnUrl =
+          'https://res.cloudinary.com/demo/image/upload/v1700000000/m3_shoes_store/products/p1/img1.jpg';
+      const extUrl = 'https://images.unsplash.com/photo-1542291026';
+
+      final product = ShoeProduct(
+        id: 'p1',
+        name: 'Cloud Runner',
+        description: 'Cloudinary test',
+        brand: 'Nike',
+        categoryId: 'running',
+        price: 129.99,
+        images: const [cdnUrl, extUrl],
+        imagePublicIds: const {cdnUrl: 'm3_shoes_store/products/p1/img1'},
+      );
+      final parsedProd = ShoeProduct.fromMap('p1', product.toMap());
+      expect(parsedProd.images, [cdnUrl, extUrl]);
+      expect(
+        parsedProd.imagePublicIds[cdnUrl],
+        'm3_shoes_store/products/p1/img1',
+      );
+
+      final cat = ShoeCategory.fromMap(
+        'cat1',
+        const ShoeCategory(
+          id: 'cat1',
+          name: 'Sneakers',
+          imageUrl: cdnUrl,
+          imagePublicId: 'm3_shoes_store/categories/cat1/c1',
+        ).toMap(),
+      );
+      expect(cat.imageUrl, cdnUrl);
+      expect(cat.imagePublicId, 'm3_shoes_store/categories/cat1/c1');
+
+      final user = AppUser.fromMap(
+        'u1',
+        AppUser(
+          id: 'u1',
+          name: 'NGY David',
+          email: 'ngydavid6@gmail.com',
+          phone: '012-000-000',
+          photoUrl: cdnUrl,
+          photoPublicId: 'm3_shoes_store/users/u1/profile/av1',
+          createdAt: DateTime.utc(2026, 1, 1),
+        ).toMap(),
+      );
+      expect(user.photoUrl, cdnUrl);
+      expect(user.photoPublicId, 'm3_shoes_store/users/u1/profile/av1');
+    });
+
+    test(
+        'StorageService performs backend-signed Cloudinary upload with progress',
+        () async {
+      final calls = <String>[];
+      final mockClient = MockClient((request) async {
+        calls.add('${request.method} ${request.url}');
+        if (request.url.path == '/api/cloudinary-sign') {
+          expect(request.headers['Authorization'], 'Bearer admin-jwt');
+          return http.Response(
+            jsonEncode({
+              'cloudName': 'demo-cloud',
+              'apiKey': 'pub-key-123',
+              'timestamp': 1700000000,
+              'folder': 'm3_shoes_store/products/shoe-1',
+              'publicId': 'abc123',
+              'allowedFormats': 'jpg,jpeg,png,webp',
+              'signature': 'signed-sha1-hex',
+              'uploadUrl':
+                  'https://api.cloudinary.com/v1_1/demo-cloud/image/upload',
+            }),
+            200,
+          );
+        }
+        if (request.url.host == 'api.cloudinary.com') {
+          return http.Response(
+            jsonEncode({
+              'secure_url':
+                  'https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/m3_shoes_store/products/shoe-1/abc123.jpg',
+              'public_id': 'm3_shoes_store/products/shoe-1/abc123',
+            }),
+            200,
+          );
+        }
+        return http.Response('Not found', 404);
+      });
+
+      final storage = StorageService(
+        client: mockClient,
+        cloudName: 'demo-cloud',
+        signerBaseUrl: 'https://signer.example.com',
+        idTokenProvider: () async => 'admin-jwt',
+      );
+
+      final progressSteps = <double>[];
+      final fakeFile = XFile.fromData(
+        Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]),
+        name: 'sneaker.jpg',
+        mimeType: 'image/jpeg',
+      );
+
+      final uploaded = await storage.uploadProductImage(
+        productId: 'shoe-1',
+        file: fakeFile,
+        onProgress: progressSteps.add,
+      );
+
+      expect(
+        uploaded.secureUrl,
+        'https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/m3_shoes_store/products/shoe-1/abc123.jpg',
+      );
+      expect(uploaded.publicId, 'm3_shoes_store/products/shoe-1/abc123');
+      expect(progressSteps.last, 1.0);
+      expect(calls.length, 2);
+    });
+
+    test('StorageService blocks unauthenticated and unauthorized 403 uploads',
+        () async {
+      final fakeFile = XFile.fromData(
+        Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 1, 2]),
+        name: 'shoe.jpg',
+        mimeType: 'image/jpeg',
+      );
+
+      final unauthStorage = StorageService(
+        client: MockClient((_) async => http.Response('{}', 200)),
+        cloudName: 'demo-cloud',
+        signerBaseUrl: 'https://signer.example.com',
+        idTokenProvider: () async => null,
+      );
+      await expectLater(
+        () => unauthStorage.uploadProductImage(
+          productId: 'shoe-1',
+          file: fakeFile,
+        ),
+        throwsA(isA<AppException>()),
+      );
+
+      final forbiddenStorage = StorageService(
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'error': 'Forbidden: Admin role required for product images.',
+            }),
+            403,
+          ),
+        ),
+        cloudName: 'demo-cloud',
+        signerBaseUrl: 'https://signer.example.com',
+        idTokenProvider: () async => 'customer-jwt',
+      );
+      await expectLater(
+        () => forbiddenStorage.uploadProductImage(
+          productId: 'shoe-1',
+          file: fakeFile,
+        ),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.message,
+            'message',
+            contains('Admin role required'),
+          ),
+        ),
+      );
+    });
+
+    test(
+        'StorageService deletes Cloudinary assets via backend and ignores external URLs',
+        () async {
+      final deletedPublicIds = <String>[];
+      final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/cloudinary-delete') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          deletedPublicIds.add(body['publicId'].toString());
+          return http.Response(jsonEncode({'deleted': true}), 200);
+        }
+        return http.Response('Unexpected', 500);
+      });
+
+      final storage = StorageService(
+        client: mockClient,
+        cloudName: 'demo-cloud',
+        signerBaseUrl: 'https://signer.example.com',
+        idTokenProvider: () async => 'admin-jwt',
+      );
+
+      // External Unsplash URL must be safely ignored without calling backend.
+      await storage.deleteImage(
+        imageUrl: 'https://images.unsplash.com/photo-1542291026',
+        target: 'product',
+        entityId: 'shoe-1',
+      );
+      expect(deletedPublicIds, isEmpty);
+
+      // Cloudinary asset deletes cleanly via signed backend.
+      await storage.deleteImage(
+        imageUrl:
+            'https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/m3_shoes_store/products/shoe-1/abc123.jpg',
+        publicId: 'm3_shoes_store/products/shoe-1/abc123',
+        target: 'product',
+        entityId: 'shoe-1',
+      );
+      expect(deletedPublicIds, ['m3_shoes_store/products/shoe-1/abc123']);
     });
   });
 }

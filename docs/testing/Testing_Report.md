@@ -11,17 +11,16 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| Code Formatting | `dart format --output=none --set-exit-if-changed lib test` | **PASS** (60 files, 0 formatting issues) |
+| Code Formatting | `dart format --output=none --set-exit-if-changed lib test` | **PASS** (61 files, 0 formatting issues) |
 | Static Analysis | `flutter analyze` | **PASS** (0 errors, 0 warnings, 0 lints) |
-| Unit & Widget Tests | `flutter test` | **PASS** (**26 / 26** tests passed) |
-| Firestore Rules Validation | `firebase_validate_security_rules (firestore.rules)` | **PASS** (`OK: No errors detected.`) |
-| Storage Rules Validation | `firebase_validate_security_rules (storage.rules)` | **PASS** (`OK: No errors detected.`) |
+| Flutter Unit & Widget Tests | `flutter test` | **PASS** (**30 / 30** tests passed — includes Cloudinary upload, delete, RBAC & model compatibility) |
+| Cloudinary Signer Backend RBAC Tests | `node --test cloudinary_signer/test/signer.test.mjs` | **PASS** (**6 / 6** tests passed — 401 unauth, 403 customer product/category block, SHA-1 sign, owner profile, path traversal, signed delete) |
 | Firestore & Storage Rules (Live Emulator) | `firebase emulators:exec --only auth,firestore,storage` | **PASS** (**20 / 20** live permission tests passed: 9 Firestore + 11 Storage) |
-| Firestore Rules Deployment | `firebase deploy --only firestore --project smart-shoe-store-92523` | **PASS** (Compiled & released) |
-| Storage Rules Deployment | `firebase deploy --only storage --project smart-shoe-store-92523` | **MANUAL ACTION REQUIRED** (Firebase Storage not initialized in Console) |
-| Flutter Web Release Build | `flutter build web --release` | **PASS** (`build/web`, 52.4s, icons tree-shaken 99.0%+) |
-| Android APK Release Build | `GRADLE_OPTS="-Dorg.gradle.java.home=.../ms-25.0.4/Contents/Home" flutter build apk --release` | **PASS** (`build/app/outputs/flutter-apk/app-release.apk`, **59.7 MB**, 119.4s) |
-| iOS Release Build (`--no-codesign`) | `flutter clean && flutter pub get && flutter build ios --release --no-codesign` | **PASS** (`build/ios/iphoneos/Runner.app`, **43.6 MB**, 111.5s) |
+| Firestore Rules Deployment | `firebase deploy --only firestore --project smart-shoe-store-92523` | **PASS** (Compiled & released on Spark Free plan) |
+| Media Storage Backend | Cloudinary Free + `cloudinary_signer/` (Vercel/Render Free) | **CODE & TESTS VERIFIED** (Manual setup required: set Cloud Name & deploy `cloudinary_signer/` env vars; zero Blaze billing needed) |
+| Flutter Web Release Build | `flutter build web --release` | **PASS** (`build/web`, 50.5s, icons tree-shaken 99.0%+) |
+| Android APK Release Build | `GRADLE_OPTS="-Dorg.gradle.java.home=.../ms-25.0.4/Contents/Home" flutter build apk --release` | **PASS** (`build/app/outputs/flutter-apk/app-release.apk`, **60.1 MB**, 81.4s) |
+| iOS Release Build (`--no-codesign`) | `flutter build ios --release --no-codesign` | **PASS** (`build/ios/iphoneos/Runner.app`, **43.0 MB**, 338.7s) |
 
 > **Build Toolchain Notes:**
 > - **Android APK:** AGP 9.3.1's `lintVitalAnalyzeRelease` requires JDK 21+ (`java.util.List.removeLast()`). Because Flutter's `jdk-dir` was set to OpenJDK 17, passing `GRADLE_OPTS="-Dorg.gradle.java.home=<JDK25>"` resolved the lint crash cleanly without modifying global Flutter settings.
@@ -29,7 +28,7 @@
 
 ---
 
-## 2. Automated Test Suite Breakdown (`test/widget_test.dart` — 26 Tests)
+## 2. Automated Test Suite Breakdown (`test/widget_test.dart` — 30 Tests + 6 Signer Tests)
 
 ### A. Models & Serialization (5 Tests)
 1. `AppUser round-trip fromMap/toMap` — PASS
@@ -64,6 +63,13 @@
 24. `AdminOrdersScreen updates order status and payment verification status` (`Pending -> Processing`, `Awaiting Verification -> Paid`) — PASS
 25. `ProfileScreen toggles Dark Mode and displays user profile` — PASS
 26. `AppRouter blocks customer from /admin and redirects to /admin-login` — PASS
+
+### E. Cloudinary Signed Upload, Deletion & Model Compatibility Tests (4 Flutter + 6 Backend)
+27. `Models preserve Cloudinary public IDs alongside legacy external URLs` — PASS
+28. `StorageService performs backend-signed Cloudinary upload with progress` — PASS
+29. `StorageService blocks unauthenticated and unauthorized 403 uploads` — PASS
+30. `StorageService deletes Cloudinary assets via backend and ignores external URLs` — PASS
+31–36. `cloudinary_signer/test/signer.test.mjs` (401 unauth, 403 non-admin product/category, valid SHA-1 admin signing, customer own-profile vs cross-user 403, path traversal 400, signed delete & mismatched folder 403) — **6 / 6 PASS**
 
 ---
 

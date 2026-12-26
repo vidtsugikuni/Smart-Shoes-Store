@@ -40,15 +40,27 @@ flutter pub get
    flutterfire configure --project=smart-shoe-store-92523 --platforms=android,ios,web
    ```
    Verify that `storageBucket` in `lib/firebase_options.dart` is `smart-shoe-store-92523.firebasestorage.app`.
-3. In Firebase Console (`https://console.firebase.google.com/project/smart-shoe-store-92523`):
+3. In Firebase Console (`https://console.firebase.google.com/project/smart-shoe-store-92523`) on the **Spark (Free) plan** (no credit card required):
    - Enable **Authentication → Sign-in method → Email/Password**.
    - Ensure **Cloud Firestore** `(default)` native database is created.
-   - To enable direct file uploads to Cloud Storage: open **Storage** in Firebase Console, click **Get Started**, and follow the bucket setup prompt.
-4. Deploy security rules & indexes:
-   ```bash
-   firebase deploy --only firestore
-   firebase deploy --only storage
-   ```
+   - Deploy Firestore security rules & indexes:
+     ```bash
+     firebase deploy --only firestore
+     ```
+4. **Cloudinary Free Image Storage & Secure Signing Backend (No Credit Card Required):**
+   - Create a free account at [cloudinary.com](https://cloudinary.com/users/register_free) and note your **Cloud Name**, **API Key**, and **API Secret**.
+   - Deploy `cloudinary_signer/` on **Vercel Hobby Free** (no credit card) or **Render Free** — see `cloudinary_signer/README.md` for step-by-step setup.
+   - Set these server-side environment variables in Vercel/Render (never put secrets in Flutter):
+     - `CLOUDINARY_CLOUD_NAME`
+     - `CLOUDINARY_API_KEY`
+     - `CLOUDINARY_API_SECRET`
+     - `FIREBASE_SERVICE_ACCOUNT_JSON`
+   - Run Flutter with your public Cloud Name and signer HTTPS URL:
+     ```bash
+     flutter run -d chrome \
+       --dart-define=CLOUDINARY_CLOUD_NAME=your_cloud_name \
+       --dart-define=CLOUDINARY_SIGNER_URL=https://your-signer.vercel.app
+     ```
 
 ## 4. Promote an Admin Account
 Self-registration creates accounts with `role: "customer"` by design (`firestore.rules`). To grant Admin Dashboard access:
@@ -70,8 +82,9 @@ flutter run -d chrome
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 
-# Unit & widget test suite
+# Unit, widget & Cloudinary signer RBAC test suites
 flutter test
+node --test cloudinary_signer/test/signer.test.mjs
 
 # Production builds
 flutter build web --release

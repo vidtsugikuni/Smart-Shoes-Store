@@ -1,5 +1,7 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
@@ -7,6 +9,8 @@ import '../../providers/category_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/seed_service.dart';
+import '../../services/storage_service.dart';
+import '../../widgets/shoe_image.dart';
 import 'product_detail_screen.dart';
 
 /// Customer Profile Screen with User Info, Order History link, Favorites, Settings, and Logout.
@@ -21,6 +25,226 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _notificationsEnabled = true;
+
+  Future<void> _showProfilePhotoDialog() async {
+    final auth = context.read<AuthProvider>();
+    final profile = auth.profile;
+    if (profile == null) return;
+
+    XFile? pickedFile;
+    Uint8List? previewBytes;
+    bool uploading = false;
+    double progress = 0.0;
+    String? errorMsg;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Profile Photo'),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (previewBytes != null)
+                  ClipOval(
+                    child: Image.memory(
+                      previewBytes!,
+                      width: 96,
+                      height: 96,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else if (profile.photoUrl.isNotEmpty)
+                  ClipOval(
+                    child: SizedBox(
+                      width: 96,
+                      height: 96,
+                      child: ShoeImage(
+                        imageUrl: profile.photoUrl,
+                        borderRadius: 48,
+                        fallbackIconSize: 36,
+                      ),
+                    ),
+                  )
+                else
+                  CircleAvatar(
+                    radius: 48,
+                    backgroundColor: AppColors.tint(context),
+                    child: Text(
+                      profile.name.isNotEmpty
+                          ? profile.name[0].toUpperCase()
+                          : 'S',
+                      style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                const Text(
+                  'JPG, JPEG, PNG, or WebP (max 5 MB)',
+                  style:
+                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: uploading
+                          ? null
+                          : () async {
+                              final picker = ImagePicker();
+                              final file = await picker.pickImage(
+                                source: ImageSource.gallery,
+                              );
+                              if (file == null) return;
+                              try {
+                                final bytes = await file.readAsBytes();
+                                StorageService.validateImageFile(
+                                  fileName: file.name,
+                                  byteLength: bytes.lengthInBytes,
+                                  mimeType: file.mimeType,
+                                );
+                                setModalState(() {
+                                  pickedFile = file;
+                                  previewBytes = bytes;
+                                  errorMsg = null;
+                                });
+                              } catch (e) {
+                                setModalState(() => errorMsg = e.toString());
+                              }
+                            },
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(
+                        profile.photoUrl.isNotEmpty
+                            ? 'Replace Photo'
+                            : 'Choose Photo',
+                      ),
+                    ),
+                    if (profile.photoUrl.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: uploading
+                            ? null
+                            : () async {
+                                setModalState(() {
+                                  uploading = true;
+                                  errorMsg = null;
+                                });
+                                try {
+                                  await auth.updateProfilePhoto(
+                                    removePhoto: true,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Profile photo removed.'),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (ctx.mounted) {
+                                    setModalState(() {
+                                      uploading = false;
+                                      errorMsg = e.toString();
+                                    });
+                                  }
+                                }
+                              },
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppColors.error,
+                        ),
+                        label: const Text(
+                          'Remove',
+                          style: TextStyle(color: AppColors.error),
+                        ),
+                      ),
+                  ],
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    errorMsg!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                if (uploading) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(
+                    value: progress > 0 ? progress : null,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Uploading... ${(progress * 100).round()}%',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: uploading ? null : () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            if (pickedFile != null)
+              ElevatedButton(
+                onPressed: uploading
+                    ? null
+                    : () async {
+                        setModalState(() {
+                          uploading = true;
+                          errorMsg = null;
+                        });
+                        try {
+                          await auth.updateProfilePhoto(
+                            newPhotoFile: pickedFile,
+                            onUploadProgress: (p) {
+                              if (ctx.mounted) {
+                                setModalState(() => progress = p);
+                              }
+                            },
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Profile photo updated.'),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setModalState(() {
+                              uploading = false;
+                              errorMsg = e.toString();
+                            });
+                          }
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(110, 42),
+                ),
+                child: const Text('Upload'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _showEditProfileDialog() async {
     final auth = context.read<AuthProvider>();
@@ -180,18 +404,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 34,
-                      backgroundColor: Colors.white,
-                      child: Text(
-                        (profile?.name.isNotEmpty ?? false)
-                            ? profile!.name[0].toUpperCase()
-                            : 'S',
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                        ),
+                    GestureDetector(
+                      onTap: profile != null ? _showProfilePhotoDialog : null,
+                      child: Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 34,
+                            backgroundColor: Colors.white,
+                            child:
+                                (profile != null && profile.photoUrl.isNotEmpty)
+                                    ? ClipOval(
+                                        child: SizedBox(
+                                          width: 64,
+                                          height: 64,
+                                          child: ShoeImage(
+                                            imageUrl: profile.photoUrl,
+                                            borderRadius: 32,
+                                            fallbackIconSize: 28,
+                                          ),
+                                        ),
+                                      )
+                                    : Text(
+                                        (profile?.name.isNotEmpty ?? false)
+                                            ? profile!.name[0].toUpperCase()
+                                            : 'S',
+                                        style: const TextStyle(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                          ),
+                          if (profile != null)
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 13,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 16),

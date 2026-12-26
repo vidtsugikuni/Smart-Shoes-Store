@@ -12,13 +12,13 @@ flowchart LR
   subgraph Services["Service Layer"]
     AuthSvc["AuthService"]
     FSSvc["FirestoreService"]
-    StorSvc["StorageService"]
+    StorSvc["StorageService (Cloudinary)"]
     SeedSvc["SeedService"]
   end
-  subgraph Firebase["Firebase Cloud Infrastructure (smart-shoe-store-92523)"]
+  subgraph Cloud["Cloud Backend (100% Free Tier)"]
     FBAuth["Firebase Authentication"]
-    FBFS["Cloud Firestore\n(Rules + Atomic Transactions)"]
-    FBStor["Firebase Storage\n(products/, categories/, users/)"]
+    FBFS["Cloud Firestore (Spark Free)\nRules + Atomic Transactions"]
+    CLD["Cloudinary CDN + Signer API\n(Firebase-Verified Signed Uploads/Deletes)"]
     FBHost["Firebase Hosting\n(smart-shoe-store-92523.web.app)"]
   end
   Cust --> Router
@@ -26,7 +26,7 @@ flowchart LR
   Router --> Providers
   Providers --> AuthSvc --> FBAuth
   Providers --> FSSvc --> FBFS
-  Providers --> StorSvc --> FBStor
+  Providers --> StorSvc --> CLD
   Providers --> SeedSvc --> FBFS
   FBHost -. serves .-> Cust
   FBHost -. serves .-> Admin

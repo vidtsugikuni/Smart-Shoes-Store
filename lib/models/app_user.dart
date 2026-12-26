@@ -8,6 +8,8 @@ class AppUser {
   final String phone;
   final String role;
   final String address;
+  final String photoUrl;
+  final String photoPublicId;
   final List<String> favoriteIds;
   final int totalOrders;
   final DateTime createdAt;
@@ -19,6 +21,8 @@ class AppUser {
     required this.phone,
     this.role = 'customer',
     this.address = '',
+    this.photoUrl = '',
+    this.photoPublicId = '',
     this.favoriteIds = const [],
     this.totalOrders = 0,
     required this.createdAt,
@@ -32,6 +36,8 @@ class AppUser {
     String? phone,
     String? role,
     String? address,
+    String? photoUrl,
+    String? photoPublicId,
     List<String>? favoriteIds,
     int? totalOrders,
   }) {
@@ -42,6 +48,8 @@ class AppUser {
       phone: phone ?? this.phone,
       role: role ?? this.role,
       address: address ?? this.address,
+      photoUrl: photoUrl ?? this.photoUrl,
+      photoPublicId: photoPublicId ?? this.photoPublicId,
       favoriteIds: favoriteIds ?? this.favoriteIds,
       totalOrders: totalOrders ?? this.totalOrders,
       createdAt: createdAt,
@@ -66,6 +74,8 @@ class AppUser {
       phone: (map['phone'] ?? '').toString(),
       role: (map['role'] ?? 'customer').toString(),
       address: (map['address'] ?? '').toString(),
+      photoUrl: (map['photoUrl'] ?? '').toString(),
+      photoPublicId: (map['photoPublicId'] ?? '').toString(),
       favoriteIds: List<String>.from(map['favoriteIds'] ?? const []),
       totalOrders: (map['totalOrders'] as num? ?? 0).toInt(),
       createdAt: parsedDate,
@@ -78,6 +88,8 @@ class AppUser {
         'phone': phone,
         'role': role,
         'address': address,
+        if (photoUrl.isNotEmpty) 'photoUrl': photoUrl,
+        if (photoPublicId.isNotEmpty) 'photoPublicId': photoPublicId,
         'favoriteIds': favoriteIds,
         'totalOrders': totalOrders,
         'createdAt': createdAt.toUtc().toIso8601String(),

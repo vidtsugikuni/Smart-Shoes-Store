@@ -181,25 +181,45 @@ class ProductProvider extends ChangeNotifier {
       final docId =
           product.id.isEmpty ? const Uuid().v4().substring(0, 12) : product.id;
       final uploadedUrls = <String>[];
+      final updatedPublicIds = Map<String, String>.from(product.imagePublicIds);
+      final removedPublicIds = <String, String>{};
+      for (final url in removedImageUrls) {
+        final pid = updatedPublicIds.remove(url);
+        if (pid != null && pid.isNotEmpty) {
+          removedPublicIds[url] = pid;
+        }
+      }
+
       if (newImageFiles.isNotEmpty && _storage != null) {
-        final urls = await _storage.uploadMultipleProductImages(
+        final uploads = await _storage.uploadMultipleProductImages(
           productId: docId,
           files: newImageFiles,
           onProgress: onUploadProgress,
         );
-        uploadedUrls.addAll(urls);
+        for (final up in uploads) {
+          uploadedUrls.add(up.secureUrl);
+          updatedPublicIds[up.secureUrl] = up.publicId;
+        }
       }
 
       final mergedImages = [...product.images, ...uploadedUrls];
       final toSave = product.copyWith(
         id: docId,
         images: mergedImages,
+        imagePublicIds: updatedPublicIds,
       );
       await _firestore.saveProduct(toSave);
 
       if (_storage != null) {
         for (final url in removedImageUrls) {
-          await _storage.deleteImageByUrl(url).catchError((_) {});
+          await _storage
+              .deleteImage(
+                imageUrl: url,
+                publicId: removedPublicIds[url],
+                target: 'product',
+                entityId: docId,
+              )
+              .catchError((_) {});
         }
       }
 
@@ -212,7 +232,20 @@ class ProductProvider extends ChangeNotifier {
   Future<void> delete(String id) async {
     if (_firestore == null) return;
     try {
+      final existing = findById(id);
       await _firestore.deleteProduct(id);
+      if (existing != null && _storage != null) {
+        for (final url in existing.images) {
+          await _storage
+              .deleteImage(
+                imageUrl: url,
+                publicId: existing.imagePublicIds[url],
+                target: 'product',
+                entityId: existing.id,
+              )
+              .catchError((_) {});
+        }
+      }
       await load();
     } catch (e) {
       throw AppException.fromError(e);

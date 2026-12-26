@@ -16,7 +16,7 @@
 <rect width="1420" height="820" fill="#F8F6FF"/>
 <rect x="0" y="0" width="1420" height="82" fill="url(#hdrGrad)"/>
 <text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">1. System Architecture Diagram</text>
-<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">M3 Shoes Store — Multi-Platform Flutter Frontend, Provider Layer, Service Layer &amp; Firebase Backend</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">M3 Shoes Store — Flutter Frontend, Provider Layer, Firebase Spark Cloud &amp; Signed Cloudinary Media</text>
 <text x="1384" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
 <rect x="36" y="118" width="280" height="640" rx="18" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="2" stroke-dasharray="8,5"/>
 <rect x="50" y="105" width="307.8" height="26" rx="13" fill="#6C3EF4"/>
@@ -25,8 +25,8 @@
 <rect x="374" y="105" width="359.4" height="26" rx="13" fill="#6C3EF4"/>
 <text x="386" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">Application Layers (Clean Architecture)</text>
 <rect x="1034" y="118" width="350" height="640" rx="18" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="2" stroke-dasharray="8,5"/>
-<rect x="1048" y="105" width="359.4" height="26" rx="13" fill="#6C3EF4"/>
-<text x="1060" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">Firebase Cloud (smart-shoe-store-92523)</text>
+<rect x="1048" y="105" width="393.8" height="26" rx="13" fill="#6C3EF4"/>
+<text x="1060" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">Cloud Backend (Firebase Spark + Cloudinary)</text>
 <path d="M 290 244.0 C 338.0 244.0, 338.0 239.0, 386 239.0" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
 <path d="M 290 434.0 C 338.0 434.0, 338.0 239.0, 386 239.0" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
 <path d="M 531.0 303 C 531.0 329.0, 531.0 329.0, 531.0 355" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
@@ -72,22 +72,22 @@
 <text x="531.0" y="606" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">AppUser • ShoeCategory</text>
 <text x="531.0" y="623" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">ShoeProduct • CartItem • StoreOrder</text>
 <text x="531.0" y="640" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">PaymentMethods (KHQR CRC-16)</text>
-<text x="531.0" y="657" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Validators &amp; Formatters</text>
+<text x="531.0" y="657" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">CloudinaryConfig (Zero Secrets)</text>
 <rect x="720" y="175" width="240" height="108" rx="14" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
 <text x="840.0" y="201" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">AuthService</text>
 <text x="840.0" y="221" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Email/Password Auth</text>
 <text x="840.0" y="238" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Change &amp; Reset Password</text>
-<text x="840.0" y="255" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">User Profile Sync</text>
+<text x="840.0" y="255" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">User Profile &amp; Avatar Sync</text>
 <rect x="720" y="326" width="240" height="128" rx="14" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
 <text x="840.0" y="352" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">FirestoreService</text>
 <text x="840.0" y="372" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Catalog &amp; Orders CRUD</text>
 <text x="840.0" y="389" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Atomic Checkout &amp; Cancel</text>
 <text x="840.0" y="406" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">ABA/ACLEDA Settings</text>
 <rect x="720" y="496" width="240" height="108" rx="14" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
-<text x="840.0" y="522" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">StorageService</text>
+<text x="840.0" y="522" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">StorageService (Cloudinary)</text>
 <text x="840.0" y="542" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">JPG/PNG/WebP &lt;= 5 MB</text>
-<text x="840.0" y="559" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Progress &amp; Previews</text>
-<text x="840.0" y="576" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Safe URL Deletion</text>
+<text x="840.0" y="559" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Firebase-Token Signed Uploads</text>
+<text x="840.0" y="576" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Progress, Previews &amp; Delete</text>
 <rect x="720" y="642" width="240" height="86" rx="14" fill="#EFEAFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
 <text x="840.0" y="668" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">SeedService &amp; Web Build</text>
 <text x="840.0" y="688" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Sample Catalog Seeder</text>
@@ -96,17 +96,17 @@
 <text x="1209.0" y="201" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Firebase Authentication</text>
 <text x="1209.0" y="221" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Email/Password Sign-In &amp; Sign-Up</text>
 <text x="1209.0" y="238" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Session Persistence &amp; Password Reset</text>
-<text x="1209.0" y="255" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Verified UID for Security Rules</text>
+<text x="1209.0" y="255" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Verified ID Token for RBAC</text>
 <rect x="1066" y="326" width="286" height="128" rx="14" fill="#6C3EF4" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
-<text x="1209.0" y="352" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Cloud Firestore (Native)</text>
+<text x="1209.0" y="352" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Cloud Firestore (Spark Free)</text>
 <text x="1209.0" y="372" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">users • categories • products</text>
 <text x="1209.0" y="389" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">cart/{uid}/items • orders • settings</text>
-<text x="1209.0" y="406" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Atomic Stock Transactions &amp; Rules</text>
+<text x="1209.0" y="406" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Stores secure_url &amp; public_id</text>
 <rect x="1066" y="496" width="286" height="108" rx="14" fill="#6C3EF4" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
-<text x="1209.0" y="522" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Firebase Storage</text>
-<text x="1209.0" y="542" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">products/{productId}/{imageId}</text>
-<text x="1209.0" y="559" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">categories/{categoryId}/{imageId}</text>
-<text x="1209.0" y="576" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">users/{userId}/profile/{imageId}</text>
+<text x="1209.0" y="522" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Cloudinary Free + Signer API</text>
+<text x="1209.0" y="542" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Signed Upload/Delete via Vercel/Render</text>
+<text x="1209.0" y="559" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Admin-Only Products &amp; Categories</text>
+<text x="1209.0" y="576" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Owner-Only User Profile Avatars</text>
 <rect x="1066" y="642" width="286" height="86" rx="14" fill="#1F1836" stroke="#1F1836" stroke-width="2" filter="url(#cardShadow)"/>
 <text x="1209.0" y="668" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Firebase Hosting</text>
 <text x="1209.0" y="688" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Global HTTPS Delivery</text>

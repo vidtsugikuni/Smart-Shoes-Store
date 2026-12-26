@@ -1,0 +1,17 @@
+{
+  "name": "m3-shoes-cloudinary-signer",
+  "version": "1.0.0",
+  "description": "Free-tier (Vercel / Render) secure Cloudinary signing and deletion backend verified with Firebase Authentication and Firestore roles.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/signer.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
