@@ -289,7 +289,8 @@ class StorageService {
       final idToken = await _getFirebaseIdToken();
       onProgress?.call(0.1);
 
-      // 1. Request short-lived SHA-1 upload signature from verified backend.
+      // 1. Request short-lived SHA-1 upload signature from verified backend
+      // (enforces server-side RBAC, 5 MB limit, and allowed MIME types).
       final signResp = await _client.post(
         Uri.parse('$_signerBaseUrl/api/cloudinary-sign'),
         headers: {
@@ -299,6 +300,8 @@ class StorageService {
         body: jsonEncode({
           'target': target,
           'entityId': entityId,
+          'fileSize': bytes.lengthInBytes,
+          'mimeType': _mediaType(ext).mimeType,
         }),
       );
 

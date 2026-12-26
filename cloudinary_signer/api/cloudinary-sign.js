@@ -1,11 +1,11 @@
 import { verifyFirebaseUser } from '../lib/firebase_verify.js';
-import { handleSignRequest } from '../lib/signer_core.js';
+import { applyCorsHeaders, handleSignRequest } from '../lib/signer_core.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
+  const corsAllowed = applyCorsHeaders(req, res);
+  if (!corsAllowed) {
+    return res.status(403).json({ error: 'Origin not allowed by CORS policy.' });
+  }
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
@@ -13,9 +13,18 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
+  let parsedBody = req.body;
+  if (typeof req.body === 'string') {
+    try {
+      parsedBody = JSON.parse(req.body || '{}');
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+  }
+
   const result = await handleSignRequest({
     headers: req.headers,
-    body: typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body,
+    body: parsedBody,
     verifyUser: verifyFirebaseUser,
   });
 

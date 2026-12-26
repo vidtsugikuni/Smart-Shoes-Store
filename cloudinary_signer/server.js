@@ -1,6 +1,10 @@
 import http from 'node:http';
 import { verifyFirebaseUser } from './lib/firebase_verify.js';
-import { handleDeleteRequest, handleSignRequest } from './lib/signer_core.js';
+import {
+  applyCorsHeaders,
+  handleDeleteRequest,
+  handleSignRequest,
+} from './lib/signer_core.js';
 
 const PORT = Number(process.env.PORT || 8787);
 
@@ -26,9 +30,12 @@ function readJsonBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  const corsAllowed = applyCorsHeaders(req, res);
+  if (!corsAllowed) {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Origin not allowed by CORS policy.' }));
+    return;
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -38,9 +45,25 @@ const server = http.createServer(async (req, res) => {
 
   const urlPath = (req.url || '').split('?')[0];
 
-  if (req.method === 'GET' && urlPath === '/health') {
+  if (req.method === 'GET' && (urlPath === '/health' || urlPath === '/api/health')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, service: 'm3-shoes-cloudinary-signer' }));
+    res.end(
+      JSON.stringify({
+        ok: true,
+        service: 'm3-shoes-cloudinary-signer',
+        cloudinaryConfigured: Boolean(
+          process.env.CLOUDINARY_CLOUD_NAME &&
+            process.env.CLOUDINARY_API_KEY &&
+            process.env.CLOUDINARY_API_SECRET
+        ),
+        firebaseAdminConfigured: Boolean(
+          process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+            (process.env.FIREBASE_PROJECT_ID &&
+              process.env.FIREBASE_CLIENT_EMAIL &&
+              process.env.FIREBASE_PRIVATE_KEY)
+        ),
+      })
+    );
     return;
   }
 

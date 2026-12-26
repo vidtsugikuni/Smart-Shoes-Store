@@ -1,8 +1,50 @@
 import crypto from 'node:crypto';
 
 export const ALLOWED_FORMATS = 'jpg,jpeg,png,webp';
+export const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ROOT_FOLDER = 'm3_shoes_store';
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const LOCALHOST_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://smart-shoe-store-92523.web.app',
+  'https://smart-shoe-store-92523.firebaseapp.com',
+];
+
+/**
+ * Resolves the CORS Allow-Origin header for Flutter Web production + local dev.
+ * Native mobile clients (Android/iOS) omit Origin and are permitted normally.
+ */
+export function resolveCorsOrigin(requestOrigin, env = process.env) {
+  if (!requestOrigin) return null;
+  const origin = String(requestOrigin).trim();
+  if (LOCALHOST_RE.test(origin)) return origin;
+
+  const extra = (env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allowed = new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra]);
+  return allowed.has(origin) ? origin : false;
+}
+
+export function applyCorsHeaders(req, res, env = process.env) {
+  const origin = req.headers?.origin || req.headers?.Origin;
+  const resolved = resolveCorsOrigin(origin, env);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (typeof resolved === 'string') {
+    res.setHeader('Access-Control-Allow-Origin', resolved);
+  }
+  return resolved !== false;
+}
 
 /**
  * Computes Cloudinary's official SHA-1 API signature over sorted non-empty parameters.
@@ -14,6 +56,38 @@ export function computeCloudinarySignature(params, apiSecret) {
     .map((k) => `${k}=${params[k]}`)
     .join('&');
   return crypto.createHash('sha1').update(`${toSign}${apiSecret}`).digest('hex');
+}
+
+/**
+ * Enforces server-side file size (<= 5 MB) and MIME/format rules beyond client checks.
+ */
+export function validateUploadMetadata(body = {}) {
+  if (body.fileSize !== undefined && body.fileSize !== null) {
+    const size = Number(body.fileSize);
+    if (!Number.isFinite(size) || size <= 0) {
+      return { ok: false, status: 400, error: 'Invalid fileSize: file appears empty.' };
+    }
+    if (size > MAX_FILE_SIZE_BYTES) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Image exceeds the 5 MB server-side size limit.',
+      };
+    }
+  }
+
+  if (body.mimeType !== undefined && body.mimeType !== null && String(body.mimeType).trim() !== '') {
+    const mime = String(body.mimeType).trim().toLowerCase();
+    if (!ALLOWED_MIME_TYPES.has(mime)) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Unsupported image format. Only JPG, JPEG, PNG, and WebP are permitted.',
+      };
+    }
+  }
+
+  return { ok: true };
 }
 
 /**
@@ -88,7 +162,8 @@ export function extractBearerToken(headers = {}) {
 }
 
 /**
- * Generates signed Cloudinary upload parameters after verifying Firebase Auth + role.
+ * Generates signed Cloudinary upload parameters after verifying Firebase Auth,
+ * server-side role permissions, and image size/format constraints.
  */
 export async function handleSignRequest({
   headers,
@@ -117,6 +192,11 @@ export async function handleSignRequest({
     user = await verifyUser(token);
   } catch (err) {
     return { status: 401, body: { error: `Invalid Firebase token: ${err.message}` } };
+  }
+
+  const metaCheck = validateUploadMetadata(body);
+  if (!metaCheck.ok) {
+    return { status: metaCheck.status, body: { error: metaCheck.error } };
   }
 
   const authz = authorizeMediaAction({

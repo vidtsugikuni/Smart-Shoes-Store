@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../widgets/shoe_image.dart';
 import 'product_listing_screen.dart';
 
 /// Displays shoe categories (Sneakers, Running, Basketball, Sports, Casual) with icons and product counts.
@@ -83,12 +84,19 @@ class CategoriesScreen extends StatelessWidget {
                                         color: AppColors.outline(context),
                                       ),
                                     ),
-                                    child: Center(
-                                      child: Text(
-                                        cat.icon,
-                                        style: const TextStyle(fontSize: 30),
-                                      ),
-                                    ),
+                                    child: cat.imageUrl.isNotEmpty
+                                        ? ShoeImage(
+                                            imageUrl: cat.imageUrl,
+                                            borderRadius: 17,
+                                            fallbackIconSize: 28,
+                                          )
+                                        : Center(
+                                            child: Text(
+                                              cat.icon,
+                                              style:
+                                                  const TextStyle(fontSize: 30),
+                                            ),
+                                          ),
                                   ),
                                   const SizedBox(width: 16),
                                   Expanded(

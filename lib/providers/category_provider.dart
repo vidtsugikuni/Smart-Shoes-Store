@@ -78,12 +78,14 @@ class CategoryProvider extends ChangeNotifier {
       String nextUrl = removeExistingImage ? '' : previousUrl;
       String nextPublicId = removeExistingImage ? '' : previousPublicId;
 
+      UploadedImage? newlyUploaded;
       if (newImageFile != null && _storage != null) {
         final uploaded = await _storage.uploadCategoryImage(
           categoryId: safeId,
           file: newImageFile,
           onProgress: onUploadProgress,
         );
+        newlyUploaded = uploaded;
         nextUrl = uploaded.secureUrl;
         nextPublicId = uploaded.publicId;
       }
@@ -93,7 +95,22 @@ class CategoryProvider extends ChangeNotifier {
         imageUrl: nextUrl,
         imagePublicId: nextPublicId,
       );
-      await _firestore.saveCategory(toSave);
+      try {
+        await _firestore.saveCategory(toSave);
+      } catch (e) {
+        // Roll back newly uploaded category image if Firestore save fails.
+        if (newlyUploaded != null && _storage != null) {
+          await _storage
+              .deleteImage(
+                imageUrl: newlyUploaded.secureUrl,
+                publicId: newlyUploaded.publicId,
+                target: 'category',
+                entityId: safeId,
+              )
+              .catchError((_) {});
+        }
+        rethrow;
+      }
 
       final shouldDeletePrevious = previousUrl.isNotEmpty &&
           (removeExistingImage || newImageFile != null) &&

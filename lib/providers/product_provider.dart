@@ -190,12 +190,14 @@ class ProductProvider extends ChangeNotifier {
         }
       }
 
+      final uploadedAssets = <UploadedImage>[];
       if (newImageFiles.isNotEmpty && _storage != null) {
         final uploads = await _storage.uploadMultipleProductImages(
           productId: docId,
           files: newImageFiles,
           onProgress: onUploadProgress,
         );
+        uploadedAssets.addAll(uploads);
         for (final up in uploads) {
           uploadedUrls.add(up.secureUrl);
           updatedPublicIds[up.secureUrl] = up.publicId;
@@ -208,7 +210,24 @@ class ProductProvider extends ChangeNotifier {
         images: mergedImages,
         imagePublicIds: updatedPublicIds,
       );
-      await _firestore.saveProduct(toSave);
+      try {
+        await _firestore.saveProduct(toSave);
+      } catch (e) {
+        // Roll back newly uploaded Cloudinary assets if Firestore write fails.
+        if (_storage != null) {
+          for (final asset in uploadedAssets) {
+            await _storage
+                .deleteImage(
+                  imageUrl: asset.secureUrl,
+                  publicId: asset.publicId,
+                  target: 'product',
+                  entityId: docId,
+                )
+                .catchError((_) {});
+          }
+        }
+        rethrow;
+      }
 
       if (_storage != null) {
         for (final url in removedImageUrls) {

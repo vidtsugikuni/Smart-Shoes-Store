@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  MAX_FILE_SIZE_BYTES,
   computeCloudinarySignature,
   handleDeleteRequest,
   handleSignRequest,
+  resolveCorsOrigin,
 } from '../lib/signer_core.js';
 
 const FAKE_ENV = {
@@ -146,4 +148,52 @@ test('allows admin signed delete and blocks customers or mismatched publicId fol
   assert.equal(okDel.status, 200);
   assert.equal(okDel.body.deleted, true);
   assert.equal(calledUrl, 'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy');
+});
+
+test('enforces server-side 5 MB max file size on sign requests (400)', async () => {
+  const res = await handleSignRequest({
+    headers: { authorization: 'Bearer admin-token' },
+    body: {
+      target: 'product',
+      entityId: 'shoe-42',
+      fileSize: MAX_FILE_SIZE_BYTES + 1,
+      mimeType: 'image/jpeg',
+    },
+    verifyUser: fakeVerify,
+    env: FAKE_ENV,
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /5 MB/);
+});
+
+test('enforces server-side allowed image MIME types on sign requests (400)', async () => {
+  const res = await handleSignRequest({
+    headers: { authorization: 'Bearer admin-token' },
+    body: {
+      target: 'product',
+      entityId: 'shoe-42',
+      fileSize: 2048,
+      mimeType: 'application/pdf',
+    },
+    verifyUser: fakeVerify,
+    env: FAKE_ENV,
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /Unsupported image format/);
+});
+
+test('CORS policy allows storefront domain, localhost dev, and native clients while blocking untrusted origins', () => {
+  assert.equal(resolveCorsOrigin(undefined), null);
+  assert.equal(
+    resolveCorsOrigin('https://smart-shoe-store-92523.web.app'),
+    'https://smart-shoe-store-92523.web.app'
+  );
+  assert.equal(resolveCorsOrigin('http://localhost:54321'), 'http://localhost:54321');
+  assert.equal(resolveCorsOrigin('https://evil-phishing-site.example'), false);
+  assert.equal(
+    resolveCorsOrigin('https://custom.example.com', {
+      ALLOWED_ORIGINS: 'https://custom.example.com',
+    }),
+    'https://custom.example.com'
+  );
 });

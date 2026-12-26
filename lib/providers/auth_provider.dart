@@ -200,12 +200,14 @@ class AuthProvider extends ChangeNotifier {
     String nextUrl = removePhoto ? '' : previousUrl;
     String nextPublicId = removePhoto ? '' : previousPublicId;
 
+    UploadedImage? newlyUploaded;
     if (newPhotoFile != null) {
       final uploaded = await storage.uploadUserProfileImage(
         userId: current.id,
         file: newPhotoFile,
         onProgress: onUploadProgress,
       );
+      newlyUploaded = uploaded;
       nextUrl = uploaded.secureUrl;
       nextPublicId = uploaded.publicId;
     }
@@ -214,11 +216,25 @@ class AuthProvider extends ChangeNotifier {
       photoUrl: nextUrl,
       photoPublicId: nextPublicId,
     );
+    if (_authService != null) {
+      try {
+        await _authService.updateUserProfile(updated);
+      } catch (e) {
+        if (newlyUploaded != null) {
+          await storage
+              .deleteImage(
+                imageUrl: newlyUploaded.secureUrl,
+                publicId: newlyUploaded.publicId,
+                target: 'profile',
+                entityId: current.id,
+              )
+              .catchError((_) {});
+        }
+        rethrow;
+      }
+    }
     profile = updated;
     notifyListeners();
-    if (_authService != null) {
-      await _authService.updateUserProfile(updated);
-    }
 
     if (previousUrl.isNotEmpty &&
         (removePhoto || newPhotoFile != null) &&
