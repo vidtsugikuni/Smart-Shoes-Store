@@ -31,12 +31,17 @@ class ProductProvider extends ChangeNotifier {
     FirestoreService? firestoreService,
     StorageService? storageService,
     bool enableFirebase = true,
-  })  : _firestore = enableFirebase ? (firestoreService ?? FirestoreService()) : firestoreService,
-        _storage = enableFirebase ? (storageService ?? StorageService()) : storageService;
+  })  : _firestore = enableFirebase
+            ? (firestoreService ?? FirestoreService())
+            : firestoreService,
+        _storage = enableFirebase
+            ? (storageService ?? StorageService())
+            : storageService;
 
   double get maxCatalogPrice {
     if (products.isEmpty) return 300;
-    final highest = products.map((p) => p.price).reduce((a, b) => a > b ? a : b);
+    final highest =
+        products.map((p) => p.price).reduce((a, b) => a > b ? a : b);
     return highest < 50 ? 100 : (highest / 50).ceil() * 50.0;
   }
 
@@ -86,17 +91,23 @@ class ProductProvider extends ChangeNotifier {
 
   List<ShoeProduct> get newArrivals {
     final items = products.where((p) => p.active && p.isNewArrival).toList();
-    return items.isNotEmpty ? items : products.where((p) => p.active).take(6).toList();
+    return items.isNotEmpty
+        ? items
+        : products.where((p) => p.active).take(6).toList();
   }
 
   List<ShoeProduct> get popularProducts {
     final items = products.where((p) => p.active && p.isPopular).toList();
-    return items.isNotEmpty ? items : products.where((p) => p.active).take(6).toList();
+    return items.isNotEmpty
+        ? items
+        : products.where((p) => p.active).take(6).toList();
   }
 
   List<ShoeProduct> get featuredProducts {
     final items = products.where((p) => p.active && p.featured).toList();
-    return items.isNotEmpty ? items : products.where((p) => p.active).take(6).toList();
+    return items.isNotEmpty
+        ? items
+        : products.where((p) => p.active).take(6).toList();
   }
 
   List<String> get brands {
@@ -162,15 +173,19 @@ class ProductProvider extends ChangeNotifier {
   Future<void> save(
     ShoeProduct product, {
     List<XFile> newImageFiles = const [],
+    List<String> removedImageUrls = const [],
+    void Function(double progress)? onUploadProgress,
   }) async {
     if (_firestore == null) return;
     try {
-      final docId = product.id.isEmpty ? const Uuid().v4().substring(0, 12) : product.id;
+      final docId =
+          product.id.isEmpty ? const Uuid().v4().substring(0, 12) : product.id;
       final uploadedUrls = <String>[];
       if (newImageFiles.isNotEmpty && _storage != null) {
         final urls = await _storage.uploadMultipleProductImages(
           productId: docId,
           files: newImageFiles,
+          onProgress: onUploadProgress,
         );
         uploadedUrls.addAll(urls);
       }
@@ -181,7 +196,14 @@ class ProductProvider extends ChangeNotifier {
         images: mergedImages,
       );
       await _firestore.saveProduct(toSave);
-      await load();
+
+      if (_storage != null) {
+        for (final url in removedImageUrls) {
+          await _storage.deleteImageByUrl(url).catchError((_) {});
+        }
+      }
+
+      await load(activeOnly: false);
     } catch (e) {
       throw AppException.fromError(e);
     }
@@ -237,8 +259,23 @@ class ProductProvider extends ChangeNotifier {
     for (final item in purchasedItems) {
       final idx = products.indexWhere((p) => p.id == item.productId);
       if (idx != -1) {
-        final nextStock = (products[idx].stock - item.quantity).clamp(0, 999999);
+        final nextStock =
+            (products[idx].stock - item.quantity).clamp(0, 999999);
         products[idx] = products[idx].copyWith(stock: nextStock);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// Restores local product stock immediately after a valid order cancellation.
+  void incrementLocalStock(List<OrderItem> restoredItems) {
+    bool changed = false;
+    for (final item in restoredItems) {
+      final idx = products.indexWhere((p) => p.id == item.productId);
+      if (idx != -1) {
+        products[idx] =
+            products[idx].copyWith(stock: products[idx].stock + item.quantity);
         changed = true;
       }
     }

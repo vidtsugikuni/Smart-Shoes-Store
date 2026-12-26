@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../core/widgets/empty_state.dart';
 import '../models/product.dart';
 import '../providers/category_provider.dart';
 import '../providers/product_provider.dart';
+import '../services/storage_service.dart';
 import '../utils/formatters.dart';
 import '../utils/validators.dart';
 import '../widgets/shoe_image.dart';
@@ -272,9 +274,13 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         : (categories.isNotEmpty ? categories.first.id : 'sneakers');
 
     final existingUrls = List<String>.from(product?.images ?? const []);
+    final removedUrls = <String>[];
     final pickedFiles = <XFile>[];
+    final pickedPreviews = <XFile, Uint8List>{};
     final selectedSizes = Set<String>.from(
-      product?.sizes.isNotEmpty == true ? product!.sizes : ['39', '40', '41', '42'],
+      product?.sizes.isNotEmpty == true
+          ? product!.sizes
+          : ['39', '40', '41', '42'],
     );
     final selectedColors = Set<String>.from(
       product?.colors.isNotEmpty == true ? product!.colors : ['Black', 'White'],
@@ -283,6 +289,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     bool isPopular = product?.isPopular ?? false;
     bool featured = product?.featured ?? false;
     bool saving = false;
+    double uploadProgress = 0.0;
+    String? uploadError;
 
     await showDialog<void>(
       context: context,
@@ -321,9 +329,10 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            initialValue: categories.any((c) => c.id == selectedCategory)
-                                ? selectedCategory
-                                : null,
+                            initialValue:
+                                categories.any((c) => c.id == selectedCategory)
+                                    ? selectedCategory
+                                    : null,
                             decoration:
                                 const InputDecoration(labelText: 'Category'),
                             items: categories
@@ -389,7 +398,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
 
                     // Multiple Images Section
                     const Text(
-                      'Product Images (Upload to Firebase Storage or add URL)',
+                      'Product Images (JPG, PNG, WebP up to 5 MB or external URL)',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
@@ -398,13 +407,33 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                       runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: () async {
-                            final picker = ImagePicker();
-                            final files = await picker.pickMultiImage();
-                            if (files.isNotEmpty) {
-                              setModalState(() => pickedFiles.addAll(files));
-                            }
-                          },
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  final picker = ImagePicker();
+                                  final files = await picker.pickMultiImage();
+                                  if (files.isEmpty) return;
+                                  final errors = <String>[];
+                                  for (final file in files) {
+                                    try {
+                                      final bytes = await file.readAsBytes();
+                                      StorageService.validateImageFile(
+                                        fileName: file.name,
+                                        byteLength: bytes.lengthInBytes,
+                                        mimeType: file.mimeType,
+                                      );
+                                      pickedFiles.add(file);
+                                      pickedPreviews[file] = bytes;
+                                    } catch (e) {
+                                      errors.add('${file.name}: $e');
+                                    }
+                                  }
+                                  setModalState(() {
+                                    uploadError = errors.isEmpty
+                                        ? null
+                                        : errors.join('\n');
+                                  });
+                                },
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(180, 42),
                           ),
@@ -413,6 +442,17 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         ),
                       ],
                     ),
+                    if (uploadError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        uploadError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -426,15 +466,17 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton(
-                          onPressed: () {
-                            final url = imageUrlCtrl.text.trim();
-                            if (url.isNotEmpty) {
-                              setModalState(() {
-                                existingUrls.add(url);
-                                imageUrlCtrl.clear();
-                              });
-                            }
-                          },
+                          onPressed: saving
+                              ? null
+                              : () {
+                                  final url = imageUrlCtrl.text.trim();
+                                  if (url.isNotEmpty) {
+                                    setModalState(() {
+                                      existingUrls.add(url);
+                                      imageUrlCtrl.clear();
+                                    });
+                                  }
+                                },
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(80, 48),
                           ),
@@ -443,42 +485,178 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                       ],
                     ),
                     if (existingUrls.isNotEmpty || pickedFiles.isNotEmpty) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 10,
+                        runSpacing: 10,
                         children: [
-                          ...existingUrls.map(
-                            (url) => Chip(
-                              avatar: SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: ShoeImage(
-                                  imageUrl: url,
-                                  borderRadius: 6,
-                                  fallbackIconSize: 12,
-                                ),
+                          ...existingUrls.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final url = entry.value;
+                            return SizedBox(
+                              width: 88,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Stack(
+                                    children: [
+                                      SizedBox(
+                                        width: 84,
+                                        height: 84,
+                                        child: ShoeImage(
+                                          imageUrl: url,
+                                          borderRadius: 12,
+                                          fallbackIconSize: 28,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 2,
+                                        right: 2,
+                                        child: InkWell(
+                                          onTap: saving
+                                              ? null
+                                              : () => setModalState(() {
+                                                    existingUrls.removeAt(idx);
+                                                    removedUrls.add(url);
+                                                  }),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(3),
+                                            decoration: const BoxDecoration(
+                                              color: AppColors.error,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.close_rounded,
+                                              size: 13,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  TextButton(
+                                    onPressed: saving
+                                        ? null
+                                        : () async {
+                                            final picker = ImagePicker();
+                                            final replacement =
+                                                await picker.pickImage(
+                                              source: ImageSource.gallery,
+                                            );
+                                            if (replacement == null) return;
+                                            try {
+                                              final bytes = await replacement
+                                                  .readAsBytes();
+                                              StorageService.validateImageFile(
+                                                fileName: replacement.name,
+                                                byteLength: bytes.lengthInBytes,
+                                                mimeType: replacement.mimeType,
+                                              );
+                                              setModalState(() {
+                                                existingUrls.removeAt(idx);
+                                                removedUrls.add(url);
+                                                pickedFiles.add(replacement);
+                                                pickedPreviews[replacement] =
+                                                    bytes;
+                                                uploadError = null;
+                                              });
+                                            } catch (e) {
+                                              setModalState(() =>
+                                                  uploadError = e.toString());
+                                            }
+                                          },
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(64, 24),
+                                    ),
+                                    child: const Text(
+                                      'Replace',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              label: Text(
-                                url.length > 22
-                                    ? '${url.substring(0, 22)}...'
-                                    : url,
+                            );
+                          }),
+                          ...pickedFiles.map((file) {
+                            final bytes = pickedPreviews[file];
+                            return SizedBox(
+                              width: 88,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: bytes != null
+                                            ? Image.memory(
+                                                bytes,
+                                                width: 84,
+                                                height: 84,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Container(
+                                                width: 84,
+                                                height: 84,
+                                                color: AppColors.tint(context),
+                                                child: const Icon(Icons.image),
+                                              ),
+                                      ),
+                                      Positioned(
+                                        top: 2,
+                                        right: 2,
+                                        child: InkWell(
+                                          onTap: saving
+                                              ? null
+                                              : () => setModalState(() {
+                                                    pickedFiles.remove(file);
+                                                    pickedPreviews.remove(file);
+                                                  }),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(3),
+                                            decoration: const BoxDecoration(
+                                              color: AppColors.error,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.close_rounded,
+                                              size: 13,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    file.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10),
+                                  ),
+                                ],
                               ),
-                              onDeleted: () => setModalState(
-                                () => existingUrls.remove(url),
-                              ),
-                            ),
-                          ),
-                          ...pickedFiles.map(
-                            (file) => Chip(
-                              avatar: const Icon(Icons.image, size: 16),
-                              label: Text(file.name),
-                              onDeleted: () => setModalState(
-                                () => pickedFiles.remove(file),
-                              ),
-                            ),
-                          ),
+                            );
+                          }),
                         ],
+                      ),
+                    ],
+                    if (saving && pickedFiles.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(
+                        value: uploadProgress > 0 ? uploadProgress : null,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Uploading images... ${(uploadProgress * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.muted(context),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -615,12 +793,23 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                           createdAt: product?.createdAt,
                         );
                         await context.read<ProductProvider>().save(
-                              model,
-                              newImageFiles: pickedFiles,
-                            );
+                          model,
+                          newImageFiles: pickedFiles,
+                          removedImageUrls: removedUrls,
+                          onUploadProgress: (progress) {
+                            if (ctx.mounted) {
+                              setModalState(
+                                () => uploadProgress = progress,
+                              );
+                            }
+                          },
+                        );
                         if (ctx.mounted) Navigator.pop(ctx);
                       } catch (e) {
-                        setModalState(() => saving = false);
+                        setModalState(() {
+                          saving = false;
+                          uploadError = e.toString();
+                        });
                         if (ctx.mounted) {
                           ScaffoldMessenger.of(ctx).showSnackBar(
                             SnackBar(content: Text(e.toString())),

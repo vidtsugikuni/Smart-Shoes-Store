@@ -183,8 +183,8 @@ class _BannerSliderState extends State<BannerSlider> {
                             ),
                             const SizedBox(height: 10),
                             InkWell(
-                              onTap: () =>
-                                  widget.onExploreCategory(slide.categoryFilter),
+                              onTap: () => widget
+                                  .onExploreCategory(slide.categoryFilter),
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(

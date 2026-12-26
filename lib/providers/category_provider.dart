@@ -13,8 +13,11 @@ class CategoryProvider extends ChangeNotifier {
   bool usingDemoData = false;
   String? errorMessage;
 
-  CategoryProvider({FirestoreService? firestoreService, bool enableFirebase = true})
-      : _firestore = enableFirebase ? (firestoreService ?? FirestoreService()) : firestoreService;
+  CategoryProvider(
+      {FirestoreService? firestoreService, bool enableFirebase = true})
+      : _firestore = enableFirebase
+            ? (firestoreService ?? FirestoreService())
+            : firestoreService;
 
   List<ShoeCategory> get activeCategories =>
       categories.where((c) => c.active).toList();

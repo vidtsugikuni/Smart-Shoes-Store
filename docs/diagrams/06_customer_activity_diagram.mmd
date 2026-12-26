@@ -1,0 +1,20 @@
+flowchart TD
+  Start((Start)) --> Auth{"Signed In?"}
+  Auth -- No --> GuestOrLogin["Login / Register or Browse as Guest"]
+  Auth -- Yes --> Home["Explore Home, Search, Brand/Category/Price Filters"]
+  GuestOrLogin --> Home
+  Home --> Detail["Inspect Shoe Detail, Zoom Photos, Pick Size/Color/Qty"]
+  Detail --> Action{"Add to Cart or Buy Now?"}
+  Action -- Add to Cart --> Cart["Review Cart & Shipping/VIP Progress"]
+  Cart --> Checkout["Enter Shipping Info & Apply Promo Code"]
+  Action -- Buy Now --> Checkout
+  Checkout --> Pay{"Payment Method?"}
+  Pay -- COD --> CreateCOD["Create Order (Pending, Unpaid) + Decrement Stock"]
+  Pay -- ABA / ACLEDA --> KHQR["Display KHQR (USD/KHR) & Submit Reference"]
+  KHQR --> CreateBank["Create Order (Pending, Awaiting Verification) + Decrement Stock"]
+  CreateCOD --> Success["Order Success & My Orders Timeline"]
+  CreateBank --> Success
+  Success --> Cancel{"Cancel Pending Order?"}
+  Cancel -- Yes --> Restore["Cancel Order & Restore Product Stock"]
+  Cancel -- No --> End((End))
+  Restore --> End

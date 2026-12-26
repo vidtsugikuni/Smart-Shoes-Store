@@ -1,0 +1,20 @@
+sequenceDiagram
+  actor User
+  participant UI as Login / AdminLogin Screen
+  participant AuthP as AuthProvider
+  participant FBAuth as Firebase Auth
+  participant FS as Cloud Firestore (users)
+  participant Router as GoRouter (AppRouter)
+  User->>UI: Enter email & password (Remember Me)
+  UI->>AuthP: login() or loginAsAdmin()
+  AuthP->>FBAuth: setPersistence() + signInWithEmailAndPassword()
+  FBAuth-->>AuthP: UserCredential (uid, token)
+  AuthP->>FS: GET users/{uid}
+  FS-->>AuthP: AppUser {role: customer | admin}
+  alt Admin login & role != admin
+    AuthP->>FBAuth: signOut()
+    AuthP-->>UI: Throw Access Denied
+  else Authorized
+    AuthP-->>Router: notifyListeners()
+    Router-->>User: Redirect to /admin or /home
+  end

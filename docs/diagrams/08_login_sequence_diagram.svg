@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="780" viewBox="0 0 1420 780">
+<defs>
+  <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#6C3EF4"/>
+    <stop offset="100%" stop-color="#8E5CFF"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D1B69" flood-opacity="0.10"/>
+  </filter>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6C3EF4"/></marker>
+  <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1836"/></marker>
+  <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/></marker>
+  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+  <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+</defs>
+<rect width="1420" height="780" fill="#F8F6FF"/>
+<rect x="0" y="0" width="1420" height="82" fill="url(#hdrGrad)"/>
+<text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">8. Login &amp; Role Verification Sequence Diagram</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">Authentication, Persistence, Firestore Role Lookup, and GoRouter Redirection</text>
+<text x="1384" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
+<line x1="90.0" y1="168" x2="90.0" y2="728" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="-4.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="-4.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="90.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">User</text>
+<text x="90.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Customer / Admin</text>
+<rect x="18.0" y="728" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="90.0" y="748" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">User</text>
+<line x1="338.0" y1="168" x2="338.0" y2="728" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="244.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="244.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="338.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Login Screen</text>
+<text x="338.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Login / AdminLogin</text>
+<rect x="266.0" y="728" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="338.0" y="748" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Login Screen</text>
+<line x1="586.0" y1="168" x2="586.0" y2="728" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="492.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="492.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="586.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">AuthProvider</text>
+<text x="586.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">State + AuthService</text>
+<rect x="514.0" y="728" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="586.0" y="748" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">AuthProvider</text>
+<line x1="834.0" y1="168" x2="834.0" y2="728" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="740.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="740.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="834.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Firebase Auth</text>
+<text x="834.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Identity Toolkit</text>
+<rect x="762.0" y="728" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="834.0" y="748" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Firebase Auth</text>
+<line x1="1082.0" y1="168" x2="1082.0" y2="728" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="988.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="988.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="1082.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Cloud Firestore</text>
+<text x="1082.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">users/{uid}</text>
+<rect x="1010.0" y="728" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="1082.0" y="748" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Cloud Firestore</text>
+<line x1="1330.0" y1="168" x2="1330.0" y2="728" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="1236.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="1236.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="1330.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">GoRouter</text>
+<text x="1330.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Role Guard</text>
+<rect x="1258.0" y="728" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="1330.0" y="748" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">GoRouter</text>
+<line x1="90.0" y1="204.0" x2="338.0" y2="204.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="99.0" y="182.0" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="214.0" y="196.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">1. Enter email, password &amp; Remember Me</text>
+<path d="M 338.0 254.0 H 390.0 V 276.0 H 344.0" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="396.0" y="248.0" width="250.4" height="24" rx="6" fill="#FFFFFF" stroke="#C8B8FA"/>
+<text x="404.0" y="264.0" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1F1836">2. Validate form inputs (Validators)</text>
+<line x1="338.0" y1="304.0" x2="586.0" y2="304.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="356.5" y="282.0" width="211.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="462.0" y="296.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">3. login() or loginAsAdmin()</text>
+<line x1="586.0" y1="354.0" x2="834.0" y2="354.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="595.0" y="332.0" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="710.0" y="346.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">4. setPersistence() + signInWithEmailAndPassword()</text>
+<line x1="834.0" y1="404.0" x2="586.0" y2="404.0" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowS)"/>
+<rect x="595.0" y="382.0" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="710.0" y="396.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">5. Return UserCredential (uid + ID token)</text>
+<line x1="586.0" y1="454.0" x2="1082.0" y2="454.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="704.0" y="432.0" width="260.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="834.0" y="446.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">6. GET users/{uid} profile document</text>
+<line x1="1082.0" y1="504.0" x2="586.0" y2="504.0" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowS)"/>
+<rect x="651.5" y="482.0" width="365.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="834.0" y="496.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">7. Return AppUser {name, email, role, favoriteIds}</text>
+<line x1="586.0" y1="554.0" x2="834.0" y2="554.0" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowE)"/>
+<rect x="595.0" y="532.0" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="710.0" y="546.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">8. [If AdminLogin &amp; role != &#x27;admin&#x27;] signOut() -&gt; Deny</text>
+<line x1="586.0" y1="604.0" x2="1330.0" y2="604.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="786.0" y="582.0" width="344.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="958.0" y="596.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">9. notifyListeners() (isAuthenticated, isAdmin)</text>
+<line x1="1330.0" y1="654.0" x2="90.0" y2="654.0" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowS)"/>
+<rect x="531.0" y="632.0" width="358.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="710.0" y="646.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">10. Redirect to /admin (Admin) or /home (Customer)</text>
+</svg>

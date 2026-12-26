@@ -283,7 +283,8 @@ class AdminCategoriesScreen extends StatelessWidget {
                       children: AppConstants.categoryIcons.map((icon) {
                         final selected = icon == selectedIcon;
                         return ChoiceChip(
-                          label: Text(icon, style: const TextStyle(fontSize: 18)),
+                          label:
+                              Text(icon, style: const TextStyle(fontSize: 18)),
                           selected: selected,
                           showCheckmark: false,
                           onSelected: (_) =>

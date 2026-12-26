@@ -77,11 +77,13 @@ class AdminDashboardScreen extends StatelessWidget {
                           color: AppColors.warning,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          '$pendingPayments bank payment(s) (ABA / ACLEDA) awaiting verification',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink(context),
+                        Flexible(
+                          child: Text(
+                            '$pendingPayments bank payment(s) (ABA / ACLEDA) awaiting verification',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink(context),
+                            ),
                           ),
                         ),
                       ],
@@ -124,8 +126,7 @@ class AdminDashboardScreen extends StatelessWidget {
                 _StatCard(
                   title: 'Total Orders',
                   value: '${orders.length}',
-                  subtitle:
-                      '${orderProvider.countByStatus('Pending')} pending',
+                  subtitle: '${orderProvider.countByStatus('Pending')} pending',
                   icon: Icons.shopping_bag_rounded,
                   accent: AppColors.info,
                 ),
@@ -168,12 +169,14 @@ class AdminDashboardScreen extends StatelessWidget {
                             color: AppColors.warning,
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            'Low Stock Inventory Alerts (${lowStock.length})',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.ink(context),
+                          Expanded(
+                            child: Text(
+                              'Low Stock Inventory Alerts (${lowStock.length})',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink(context),
+                              ),
                             ),
                           ),
                         ],
@@ -200,8 +203,8 @@ class AdminDashboardScreen extends StatelessWidget {
                                     ),
                                   ),
                                   trailing: OutlinedButton(
-                                    onPressed: () => productProvider
-                                        .restockProduct(p, 10),
+                                    onPressed: () =>
+                                        productProvider.restockProduct(p, 10),
                                     style: OutlinedButton.styleFrom(
                                       minimumSize: const Size(105, 36),
                                     ),

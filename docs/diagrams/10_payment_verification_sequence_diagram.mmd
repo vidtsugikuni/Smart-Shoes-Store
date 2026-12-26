@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor Customer
+  participant Store as Cloud Firestore (orders)
+  participant Dash as AdminDashboardScreen
+  participant OrdAdm as AdminOrdersScreen
+  actor Admin
+  Customer->>Store: Order created with paymentStatus = 'Awaiting Verification'
+  Dash->>Store: loadAll() orders
+  Store-->>Dash: Highlight pending bank payment alert banner
+  Admin->>OrdAdm: Open Orders & inspect paymentMethod + paymentReference
+  Admin->>Admin: Cross-check transfer in ABA / ACLEDA merchant statement
+  alt Transfer confirmed
+    Admin->>OrdAdm: Set paymentStatus = 'Paid' & status = 'Processing'
+    OrdAdm->>Store: updatePaymentStatus('Paid') & updateOrderStatus('Processing')
+    Store-->>Customer: My Orders displays Paid badge & Processing step
+  else Transfer not received / invalid
+    Admin->>OrdAdm: Set status = 'Cancelled' (atomic cancelOrder)
+    OrdAdm->>Store: Cancel order & restore product stock
+  end

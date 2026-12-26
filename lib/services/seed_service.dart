@@ -6,8 +6,7 @@ import '../utils/sample_data.dart';
 class SeedService {
   final FirebaseFirestore _db;
 
-  SeedService({FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+  SeedService({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
 
   Future<void> seedSampleData({bool overwrite = false}) async {
     try {

@@ -5,6 +5,7 @@ import '../core/constants/app_constants.dart';
 import '../core/constants/payment_methods.dart';
 import '../core/widgets/empty_state.dart';
 import '../providers/order_provider.dart';
+import '../providers/product_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_badge.dart';
 
@@ -26,8 +27,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     final statuses = ['All', ...AppConstants.orderStatuses];
 
     final filtered = orderProvider.orders.where((o) {
-      final matchesStatus =
-          _statusFilter == 'All' || o.status == _statusFilter;
+      final matchesStatus = _statusFilter == 'All' || o.status == _statusFilter;
       final q = _search.trim().toLowerCase();
       final matchesSearch = q.isEmpty ||
           o.id.toLowerCase().contains(q) ||
@@ -266,12 +266,50 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                                     ),
                                                   )
                                                   .toList(),
-                                              onChanged: (next) {
-                                                if (next != null) {
-                                                  orderProvider.updateStatus(
-                                                    o.id,
-                                                    next,
-                                                  );
+                                              onChanged: (next) async {
+                                                if (next == null ||
+                                                    next == o.status) {
+                                                  return;
+                                                }
+                                                try {
+                                                  if (next == 'Cancelled' &&
+                                                      (o.status == 'Pending' ||
+                                                          o.status ==
+                                                              'Processing')) {
+                                                    final cancelled =
+                                                        await orderProvider
+                                                            .cancelOrder(
+                                                      o.id,
+                                                      byAdmin: true,
+                                                    );
+                                                    if (cancelled != null &&
+                                                        context.mounted) {
+                                                      context
+                                                          .read<
+                                                              ProductProvider>()
+                                                          .incrementLocalStock(
+                                                            cancelled.items,
+                                                          );
+                                                    }
+                                                  } else {
+                                                    await orderProvider
+                                                        .updateStatus(
+                                                      o.id,
+                                                      next,
+                                                    );
+                                                  }
+                                                } catch (e) {
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          e.toString(),
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
                                                 }
                                               },
                                             ),
@@ -295,15 +333,15 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                                   : 'Unpaid',
                                               borderRadius:
                                                   BorderRadius.circular(12),
-                                              items: PaymentMethods
-                                                  .paymentStatuses
-                                                  .map(
-                                                    (s) => DropdownMenuItem(
-                                                      value: s,
-                                                      child: Text(s),
-                                                    ),
-                                                  )
-                                                  .toList(),
+                                              items:
+                                                  PaymentMethods.paymentStatuses
+                                                      .map(
+                                                        (s) => DropdownMenuItem(
+                                                          value: s,
+                                                          child: Text(s),
+                                                        ),
+                                                      )
+                                                      .toList(),
                                               onChanged: (next) {
                                                 if (next != null) {
                                                   orderProvider

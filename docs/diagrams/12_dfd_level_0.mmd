@@ -1,0 +1,11 @@
+flowchart LR
+  Customer["Customer"]
+  Admin["Store Administrator"]
+  Bank["ABA / ACLEDA Bank\n(External KHQR Transfer)"]
+  System(("0.0\nM3 Shoes Store\nE-Commerce & Inventory\nSystem"))
+  Customer -- "Credentials, Search, Cart, Orders, KHQR Ref, Reviews" --> System
+  System -- "Catalog, KHQR Details, Order Receipts, Tracking Status" --> Customer
+  Admin -- "Admin Login, Products, Images, Categories, Status & Payment Updates" --> System
+  System -- "KPI Analytics, Sales Charts, Low-Stock & Payment Alerts" --> Admin
+  Customer -. "External Bank Transfer" .-> Bank
+  Bank -. "Merchant Statement Confirmation" .-> Admin

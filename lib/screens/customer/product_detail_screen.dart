@@ -34,8 +34,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     super.initState();
     _selectedSize =
         widget.product.sizes.isNotEmpty ? widget.product.sizes.first : '40';
-    _selectedColor =
-        widget.product.colors.isNotEmpty ? widget.product.colors.first : 'Black';
+    _selectedColor = widget.product.colors.isNotEmpty
+        ? widget.product.colors.first
+        : 'Black';
   }
 
   @override
@@ -166,7 +167,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 children: List.generate(5, (i) {
                   final star = i + 1;
                   return IconButton(
-                    onPressed: () => setModalState(() => rating = star.toDouble()),
+                    onPressed: () =>
+                        setModalState(() => rating = star.toDouble()),
                     icon: Icon(
                       star <= rating
                           ? Icons.star_rounded
@@ -202,7 +204,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ),
     );
 
-    if (submitted == true && commentController.text.trim().isNotEmpty && mounted) {
+    if (submitted == true &&
+        commentController.text.trim().isNotEmpty &&
+        mounted) {
       await context.read<ProductProvider>().addReview(
             product: current,
             userId: auth.profile!.id,
@@ -221,7 +225,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final productsProvider = context.watch<ProductProvider>();
-    final current = productsProvider.findById(widget.product.id) ?? widget.product;
+    final current =
+        productsProvider.findById(widget.product.id) ?? widget.product;
     final auth = context.watch<AuthProvider>();
     final isFav = auth.isFavorite(current.id);
     final images = current.images.isNotEmpty ? current.images : [''];
@@ -265,7 +270,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           PageView.builder(
                             controller: _galleryController,
                             itemCount: images.length,
-                            onPageChanged: (i) => setState(() => _imageIndex = i),
+                            onPageChanged: (i) =>
+                                setState(() => _imageIndex = i),
                             itemBuilder: (_, i) => GestureDetector(
                               onTap: () => _openImageZoom(images[i]),
                               child: ShoeImage(
@@ -344,7 +350,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: images.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 10),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 10),
                           itemBuilder: (_, i) {
                             final selected = i == _imageIndex;
                             return GestureDetector(
@@ -784,7 +791,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               width: 174,
                               child: ProductCard(
                                 product: item,
-                                onTap: () => Navigator.of(context).pushReplacement(
+                                onTap: () =>
+                                    Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
                                     builder: (_) =>
                                         ProductDetailScreen(product: item),

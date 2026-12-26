@@ -37,8 +37,9 @@ class ProductCard extends StatelessWidget {
                   children: [
                     Positioned.fill(
                       child: ShoeImage(
-                        imageUrl:
-                            product.images.isNotEmpty ? product.images.first : '',
+                        imageUrl: product.images.isNotEmpty
+                            ? product.images.first
+                            : '',
                         borderRadius: 14,
                       ),
                     ),

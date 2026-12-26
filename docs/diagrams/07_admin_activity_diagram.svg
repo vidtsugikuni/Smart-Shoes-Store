@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="820" viewBox="0 0 1420 820">
+<defs>
+  <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#6C3EF4"/>
+    <stop offset="100%" stop-color="#8E5CFF"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D1B69" flood-opacity="0.10"/>
+  </filter>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6C3EF4"/></marker>
+  <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1836"/></marker>
+  <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/></marker>
+  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+  <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+</defs>
+<rect width="1420" height="820" fill="#F8F6FF"/>
+<rect x="0" y="0" width="1420" height="82" fill="url(#hdrGrad)"/>
+<text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">7. Admin Activity Diagram</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">Role-Guarded Admin Dashboard Operations: Analytics, Catalog, Storage, Fulfillment &amp; Security</text>
+<text x="1384" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
+<path d="M 710.0 152 C 710.0 166.0, 710.0 166.0, 710.0 180" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 240 C 710.0 256.0, 710.0 256.0, 710.0 272" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 860 309.0 C 925.0 309.0, 925.0 309.0, 990 309.0" fill="none" stroke="#DC2626" stroke-width="2.2" marker-end="url(#arrowE)"/>
+<path d="M 710.0 346 C 710.0 365.0, 710.0 365.0, 710.0 384" fill="none" stroke="#16A34A" stroke-width="2.2" marker-end="url(#arrowS)"/>
+<path d="M 710.0 452 C 710.0 478.5, 165.0 478.5, 165.0 505" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 165.0 623 C 165.0 646.5, 710.0 646.5, 710.0 670" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 452 C 710.0 478.5, 437.0 478.5, 437.0 505" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 437.0 623 C 437.0 646.5, 710.0 646.5, 710.0 670" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 452 C 710.0 478.5, 710.0 478.5, 710.0 505" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 623 C 710.0 646.5, 710.0 646.5, 710.0 670" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 452 C 710.0 478.5, 983.0 478.5, 983.0 505" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 983.0 623 C 983.0 646.5, 710.0 646.5, 710.0 670" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 452 C 710.0 478.5, 1255.0 478.5, 1255.0 505" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 1255.0 623 C 1255.0 646.5, 710.0 646.5, 710.0 670" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 710.0 726 C 710.0 739.0, 710.0 739.0, 710.0 752" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="630" y="108" width="160" height="44" rx="22.0" fill="#6C3EF4" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<text x="710.0" y="135.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">Start</text>
+<rect x="520" y="180" width="380" height="60" rx="14" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="710.0" y="206" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Admin Login (#/admin-login)</text>
+<text x="710.0" y="226" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Email &amp; Password via AuthProvider.loginAsAdmin</text>
+<polygon points="710.0,272 860,309.0 710.0,346 560,309.0" fill="#EFEAFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<text x="710.0" y="313.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="800" fill="#1F1836">role == &#x27;admin&#x27;?</text>
+<rect x="990" y="278" width="340" height="62" rx="14" fill="#FFFFFF" stroke="#DC2626" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="1160.0" y="304" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Access Denied &amp; Auto Logout</text>
+<text x="1160.0" y="324" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Blocks customers &amp; unauthenticated users</text>
+<rect x="470" y="384" width="480" height="68" rx="14" fill="#EFEAFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="710.0" y="410" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Admin Analytics Dashboard</text>
+<text x="710.0" y="430" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">KPI Cards • Sales &amp; Orders Charts • Low-Stock &amp; Bank Payment Alerts</text>
+<rect x="40" y="505" width="250" height="118" rx="14" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="165.0" y="531" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Product Management</text>
+<text x="165.0" y="551" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Add / Edit / Delete Shoes</text>
+<text x="165.0" y="568" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Validate &amp; Upload Images</text>
+<text x="165.0" y="585" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Quick +10 Stock Restock</text>
+<rect x="312" y="505" width="250" height="118" rx="14" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="437.0" y="531" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Category Management</text>
+<text x="437.0" y="551" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">CRUD Shoe Categories</text>
+<text x="437.0" y="568" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Active Toggle &amp; Sort Order</text>
+<text x="437.0" y="585" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Live Product Counts</text>
+<rect x="584" y="505" width="252" height="118" rx="14" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="710.0" y="531" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Order &amp; Payment Control</text>
+<text x="710.0" y="551" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Pending -&gt; Delivered</text>
+<text x="710.0" y="568" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Verify ABA/ACLEDA -&gt; Paid</text>
+<text x="710.0" y="585" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Cancel &amp; Restore Stock</text>
+<rect x="858" y="505" width="250" height="118" rx="14" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="983.0" y="531" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Customer Management</text>
+<text x="983.0" y="551" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Search Name/Email/Phone</text>
+<text x="983.0" y="568" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Inspect Customer Orders</text>
+<text x="983.0" y="585" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Audit Registration Date</text>
+<rect x="1130" y="505" width="250" height="118" rx="14" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="1255.0" y="531" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Settings &amp; Security</text>
+<text x="1255.0" y="551" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Edit ABA/ACLEDA Config</text>
+<text x="1255.0" y="568" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Rotate Admin Password</text>
+<text x="1255.0" y="585" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#5E5675">Seed Data &amp; Dark Mode</text>
+<rect x="460" y="670" width="500" height="56" rx="14" fill="#6C3EF4" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="710.0" y="696" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Persist Updates to Cloud Firestore &amp; Firebase Storage</text>
+<text x="710.0" y="716" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Enforced by Admin Security Rules</text>
+<rect x="610" y="752" width="200" height="44" rx="22.0" fill="#1F1836" stroke="#1F1836" stroke-width="2.2" filter="url(#cardShadow)"/>
+<text x="710.0" y="779.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">Logout -&gt; /admin-login</text>
+<rect x="653.4" y="245.0" width="113.2" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="710.0" y="259.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">Verify Profile</text>
+<rect x="893.0" y="298.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="925.0" y="312.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">No</text>
+<rect x="678.0" y="354.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="710.0" y="368.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">Yes</text>
+</svg>

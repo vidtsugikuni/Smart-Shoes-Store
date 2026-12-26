@@ -1,11 +1,43 @@
+# macOS & OS files
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# IDE / Editor files
+.idea/
+*.iml
+.vscode/
+
+# Dart & Flutter build / cache
 .dart_tool/
 .packages
 .pub/
+.pub-cache/
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
+*.log
+
+# Firebase local cache, emulator logs & sensitive config
 .firebase/
 firebase-debug.log
+firestore-debug.log
+ui-debug.log
+storage-debug.log
 lib/firebase_options.dart
+**/serviceAccountKey*.json
+**/*-firebase-adminsdk-*.json
+.env
+.env.*
+
+# Android & iOS generated files
 android/local.properties
+android/.gradle/
+android/key.properties
+*.jks
+*.keystore
 ios/Flutter/Generated.xcconfig
+ios/Pods/
+
+# Final submission archive (generated artifact)
+M3_Shoes_Store_Final_Project_NGY_David.zip

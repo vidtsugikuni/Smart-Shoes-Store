@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="880" viewBox="0 0 1460 880">
+<defs>
+  <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#6C3EF4"/>
+    <stop offset="100%" stop-color="#8E5CFF"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D1B69" flood-opacity="0.10"/>
+  </filter>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6C3EF4"/></marker>
+  <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1836"/></marker>
+  <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/></marker>
+  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+  <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+</defs>
+<rect width="1460" height="880" fill="#F8F6FF"/>
+<rect x="0" y="0" width="1460" height="82" fill="url(#hdrGrad)"/>
+<text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">5. Class Diagram</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">Core Dart Models, Providers, and Firebase Services in lib/</text>
+<text x="1424" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
+<path d="M 166.0 400 C 166.0 362.0, 166.0 362.0, 166.0 324" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 462.0 400 C 462.0 371.0, 462.0 371.0, 462.0 342" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 746.0 400 C 746.0 347.0, 746.0 347.0, 746.0 294" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 1015.0 400 C 1015.0 356.0, 1015.0 356.0, 1015.0 312" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 1296.0 400 C 1296.0 371.0, 1296.0 371.0, 1296.0 342" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 166.0 580 C 166.0 615.0, 196.0 615.0, 196.0 650" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 462.0 596 C 462.0 623.0, 655.0 623.0, 655.0 650" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 462.0 596 C 462.0 623.0, 1190.0 623.0, 1190.0 650" fill="none" stroke="#6C3EF4" stroke-width="2.2" stroke-dasharray="7,5" marker-end="url(#arrowP)"/>
+<path d="M 746.0 552 C 746.0 601.0, 655.0 601.0, 655.0 650" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 1015.0 566 C 1015.0 608.0, 655.0 608.0, 655.0 650" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 1296.0 582 C 1296.0 616.0, 655.0 616.0, 655.0 650" fill="none" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="36" y="114" width="260" height="210" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 36 126 Q 36 114 48 114 H 284 Q 296 114 296 126 V 148 H 36 Z" fill="#6C3EF4"/>
+<text x="48" y="136" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">AppUser</text>
+<text x="48" y="166" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+id, name, email, phone</text>
+<text x="48" y="184" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+role, address : String</text>
+<text x="48" y="202" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+favoriteIds : List&lt;String&gt;</text>
+<text x="48" y="220" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+totalOrders : int</text>
+<line x1="44" y1="233" x2="288" y2="233" stroke="#C8B8FA" stroke-width="1"/>
+<text x="48" y="256" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+get isAdmin : bool</text>
+<text x="48" y="274" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+fromMap() / toMap()</text>
+<rect x="322" y="114" width="280" height="228" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 322 126 Q 322 114 334 114 H 590 Q 602 114 602 126 V 148 H 322 Z" fill="#6C3EF4"/>
+<text x="334" y="136" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">ShoeProduct</text>
+<text x="334" y="166" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+id, name, brand, categoryId</text>
+<text x="334" y="184" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+price, originalPrice? : double</text>
+<text x="334" y="202" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+images, sizes, colors : List</text>
+<text x="334" y="220" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+stock : int | rating : double</text>
+<text x="334" y="238" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+reviews : List&lt;ProductReview&gt;</text>
+<line x1="330" y1="251" x2="594" y2="251" stroke="#C8B8FA" stroke-width="1"/>
+<text x="334" y="274" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+hasDiscount / discountPercent</text>
+<text x="334" y="292" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+fromMap() / toMap()</text>
+<rect x="628" y="114" width="236" height="180" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 628 126 Q 628 114 640 114 H 852 Q 864 114 864 126 V 148 H 628 Z" fill="#6C3EF4"/>
+<text x="640" y="136" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">ShoeCategory</text>
+<text x="640" y="166" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+id, name, icon : String</text>
+<text x="640" y="184" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+description : String</text>
+<text x="640" y="202" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+sortOrder : int</text>
+<text x="640" y="220" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+active : bool</text>
+<line x1="636" y1="233" x2="856" y2="233" stroke="#C8B8FA" stroke-width="1"/>
+<text x="640" y="256" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+fromMap() / toMap()</text>
+<rect x="890" y="114" width="250" height="198" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 890 126 Q 890 114 902 114 H 1128 Q 1140 114 1140 126 V 148 H 890 Z" fill="#6C3EF4"/>
+<text x="902" y="136" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">CartItem / CartTotals</text>
+<text x="902" y="166" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+product : ShoeProduct</text>
+<text x="902" y="184" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+size, color : String</text>
+<text x="902" y="202" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+quantity : int</text>
+<line x1="898" y1="215" x2="1132" y2="215" stroke="#C8B8FA" stroke-width="1"/>
+<text x="902" y="238" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+get key / get total</text>
+<text x="902" y="256" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+CartTotals.fromItems(promo)</text>
+<rect x="1166" y="114" width="260" height="228" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 1166 126 Q 1166 114 1178 114 H 1414 Q 1426 114 1426 126 V 148 H 1166 Z" fill="#6C3EF4"/>
+<text x="1178" y="136" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">StoreOrder</text>
+<text x="1178" y="166" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+id, userId, customerName</text>
+<text x="1178" y="184" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+items : List&lt;OrderItem&gt;</text>
+<text x="1178" y="202" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+subtotal, deliveryFee, discount</text>
+<text x="1178" y="220" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+total : double | status</text>
+<text x="1178" y="238" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+paymentMethod, paymentStatus</text>
+<text x="1178" y="256" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+paymentReference? : String</text>
+<line x1="1174" y1="269" x2="1418" y2="269" stroke="#C8B8FA" stroke-width="1"/>
+<text x="1178" y="292" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+fromMap() / toMap()</text>
+<rect x="36" y="400" width="260" height="180" rx="12" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 36 412 Q 36 400 48 400 H 284 Q 296 400 296 412 V 434 H 36 Z" fill="#8E5CFF"/>
+<text x="48" y="422" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">AuthProvider</text>
+<text x="48" y="452" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+profile : AppUser?</text>
+<text x="48" y="470" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+customers : List&lt;AppUser&gt;</text>
+<line x1="44" y1="483" x2="288" y2="483" stroke="#C8B8FA" stroke-width="1"/>
+<text x="48" y="506" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+login() / loginAsAdmin()</text>
+<text x="48" y="524" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+register() / changePassword()</text>
+<text x="48" y="542" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+toggleFavorite() / logout()</text>
+<rect x="322" y="400" width="280" height="196" rx="12" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 322 412 Q 322 400 334 400 H 590 Q 602 400 602 412 V 434 H 322 Z" fill="#8E5CFF"/>
+<text x="334" y="422" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">ProductProvider</text>
+<text x="334" y="452" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+products : List&lt;ShoeProduct&gt;</text>
+<text x="334" y="470" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+search, categoryId, brand</text>
+<line x1="330" y1="483" x2="594" y2="483" stroke="#C8B8FA" stroke-width="1"/>
+<text x="334" y="506" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+load() / save() / delete()</text>
+<text x="334" y="524" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+restockProduct() / addReview()</text>
+<text x="334" y="542" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+decrement/incrementLocalStock()</text>
+<rect x="628" y="400" width="236" height="152" rx="12" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 628 412 Q 628 400 640 400 H 852 Q 864 400 864 412 V 434 H 628 Z" fill="#8E5CFF"/>
+<text x="640" y="422" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">CategoryProvider</text>
+<text x="640" y="452" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+categories : List&lt;ShoeCategory&gt;</text>
+<line x1="636" y1="465" x2="856" y2="465" stroke="#C8B8FA" stroke-width="1"/>
+<text x="640" y="488" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+load() / save() / delete()</text>
+<text x="640" y="506" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+loadDemoCategories()</text>
+<rect x="890" y="400" width="250" height="166" rx="12" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 890 412 Q 890 400 902 400 H 1128 Q 1140 400 1140 412 V 434 H 890 Z" fill="#8E5CFF"/>
+<text x="902" y="422" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">CartProvider</text>
+<text x="902" y="452" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">-_items : Map&lt;String, CartItem&gt;</text>
+<line x1="898" y1="465" x2="1132" y2="465" stroke="#C8B8FA" stroke-width="1"/>
+<text x="902" y="488" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+tryAdd() / changeQuantity()</text>
+<text x="902" y="506" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+remove() / clear()</text>
+<text x="902" y="524" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+syncFromFirestore()</text>
+<rect x="1166" y="400" width="260" height="182" rx="12" fill="#FFFFFF" stroke="#8E5CFF" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 1166 412 Q 1166 400 1178 400 H 1414 Q 1426 400 1426 412 V 434 H 1166 Z" fill="#8E5CFF"/>
+<text x="1178" y="422" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">OrderProvider</text>
+<text x="1178" y="452" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+orders : List&lt;StoreOrder&gt;</text>
+<text x="1178" y="470" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+paymentSettings : BankSettings</text>
+<line x1="1174" y1="483" x2="1418" y2="483" stroke="#C8B8FA" stroke-width="1"/>
+<text x="1178" y="506" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+placeOrder() / cancelOrder()</text>
+<text x="1178" y="524" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+updateStatus() / updatePayment()</text>
+<text x="1178" y="542" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+monthlyStats()</text>
+<rect x="36" y="650" width="320" height="174" rx="12" fill="#FFFFFF" stroke="#1F1836" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 36 662 Q 36 650 48 650 H 344 Q 356 650 356 662 V 684 H 36 Z" fill="#1F1836"/>
+<text x="48" y="672" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">AuthService</text>
+<text x="48" y="702" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">-_auth : FirebaseAuth</text>
+<text x="48" y="720" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">-_db : FirebaseFirestore</text>
+<line x1="44" y1="733" x2="348" y2="733" stroke="#C8B8FA" stroke-width="1"/>
+<text x="48" y="756" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+login() / register() / logout()</text>
+<text x="48" y="774" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+changePassword() / sendReset()</text>
+<rect x="420" y="650" width="470" height="174" rx="12" fill="#FFFFFF" stroke="#1F1836" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 420 662 Q 420 650 432 650 H 878 Q 890 650 890 662 V 684 H 420 Z" fill="#1F1836"/>
+<text x="432" y="672" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">FirestoreService</text>
+<text x="432" y="702" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">-_db : FirebaseFirestore</text>
+<line x1="428" y1="715" x2="882" y2="715" stroke="#C8B8FA" stroke-width="1"/>
+<text x="432" y="738" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+fetch/save/delete Products &amp; Categories</text>
+<text x="432" y="756" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+createOrder() [Atomic Stock Tx] / cancelOrder() [Stock Restore Tx]</text>
+<text x="432" y="774" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+fetch/save BankPaymentSettings &amp; CartItems</text>
+<rect x="954" y="650" width="472" height="174" rx="12" fill="#FFFFFF" stroke="#1F1836" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 954 662 Q 954 650 966 650 H 1414 Q 1426 650 1426 662 V 684 H 954 Z" fill="#1F1836"/>
+<text x="966" y="672" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">StorageService &amp; ThemeProvider</text>
+<text x="966" y="702" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">-_storage : FirebaseStorage</text>
+<line x1="962" y1="715" x2="1418" y2="715" stroke="#C8B8FA" stroke-width="1"/>
+<text x="966" y="738" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+validateImageFile() [JPG/PNG/WebP &lt;= 5 MB]</text>
+<text x="966" y="756" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+uploadProduct/Category/ProfileImage(onProgress)</text>
+<text x="966" y="774" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">+deleteImageByUrl()   |   ThemeProvider.toggle()</text>
+<rect x="133.2" y="351.0" width="65.6" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="166.0" y="365.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">manages</text>
+<rect x="429.2" y="360.0" width="65.6" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="462.0" y="374.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">manages</text>
+<rect x="713.2" y="336.0" width="65.6" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="746.0" y="350.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">manages</text>
+<rect x="982.2" y="345.0" width="65.6" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="1015.0" y="359.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">manages</text>
+<rect x="1263.2" y="360.0" width="65.6" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="1296.0" y="374.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">manages</text>
+<rect x="149.0" y="604.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="181.0" y="618.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">calls</text>
+<rect x="526.5" y="612.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="558.5" y="626.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">calls</text>
+<rect x="793.2" y="612.0" width="65.6" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="826.0" y="626.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">uploads</text>
+<rect x="668.5" y="590.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="700.5" y="604.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">calls</text>
+<rect x="803.0" y="597.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="835.0" y="611.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">syncs</text>
+<rect x="943.5" y="605.0" width="64" height="21" rx="6" fill="#FFFFFF" stroke="#C8B8FA" stroke-width="1"/>
+<text x="975.5" y="619.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1F1836">calls</text>
+</svg>

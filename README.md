@@ -1,143 +1,245 @@
-<<<<<<< HEAD
-# Smart-Shoes-Store
-=======
-# SMART SHOE STORE — Step in Style
+# M3 Shoes Store (Smart Shoe Store — Step in Style)
 
-A full-stack **Flutter 3.x + Firebase** e-commerce shoe shopping mobile application and **Flutter Web Admin Dashboard** built with Clean Architecture, Provider state management, and Material Design 3.
+<p align="center">
+  <img src="assets/images/app_logo.png" alt="M3 Shoes Store Logo" width="128" />
+</p>
 
----
-
-## Brand Palette
-- **Primary Color**: `#6C3EF4` (Purple)
-- **Secondary Color**: `#8E5CFF`
-- **Background**: `#F8F6FF`
+A full-stack **Mobile E-Commerce and Inventory Management System** built with **Flutter 3.x**, **Dart**, **Provider**, **Material Design 3**, and **Firebase** (Authentication, Cloud Firestore, Firebase Storage, and Firebase Hosting). The repository delivers both the **Customer Mobile/Web Storefront** and the **Admin Web Dashboard** from one clean-architecture codebase.
 
 ---
 
-## Features
+## 1. Project Overview
 
-### Customer Mobile Application
-1. **Splash Screen**: Animated shoe logo, app title, and *Step in Style* tagline.
-2. **Onboarding Screens**: 4 interactive slides (Welcome, Latest Sneakers Collection, Easy Online Ordering, Fast Delivery Service).
-3. **Firebase Authentication**:
-   - **Register**: Full Name, Email, Phone Number, Password, Confirm Password.
-   - **Login**: Email, Password, Remember Me, Forgot Password.
-4. **Home Screen**: Search bar, auto-playing promotional Banner Slider, Categories strip, New Arrival Shoes, Popular Products, and Featured Products.
-5. **Categories Screen**: Sneakers, Running, Basketball, Sports, and Casual cards with icons and live product counts.
-6. **Product Listing Screen**: Live search, category filter chips, price range slider & sort filter sheet, responsive grid view with ratings & favorite toggle.
-7. **Product Detail Screen**: Multi-image gallery with thumbnail strip, brand, description, EU size selection, color selection, stock availability, customer reviews (read & submit), **Add to Cart**, and **Buy Now**.
-8. **Shopping Cart**: Quantity stepper, item removal, Cart Total, Discount (10% over \$150), Delivery Fee (free over \$80), Grand Total, and Firestore cart sync.
-9. **Checkout Screen**: Full Name, Phone Number, Delivery Address, Cash On Delivery payment method, Order Summary, Total Price, and **Place Order**.
-10. **Order Success Screen**: Animated confirmation badge, generated Order Number, and **Continue Shopping** button.
-11. **My Orders Screen**: Filterable order history with status badges (`Pending`, `Processing`, `Shipping`, `Delivered`, `Cancelled`) and expandable item breakdowns.
-12. **Profile Screen**: User info & profile editor, Saved Favorites sheet, Order History shortcut, demo catalog loader, and Logout.
+**M3 Shoes Store** (*Smart Shoe Store — Step in Style*) enables footwear retailers to sell shoes online across Android, iOS, and Web while keeping inventory, pricing, customer orders, and local Cambodian bank transfers synchronized in real time via Cloud Firestore.
 
-### Admin Web Dashboard
-1. **Admin Login**: Email & password login enforcing `role == 'admin'` from Firestore.
-2. **Dashboard Analytics**:
-   - KPI cards: Total Customers, Total Products, Total Orders, Total Revenue.
-   - `fl_chart` **Sales Analytics** line chart & **Monthly Orders** bar chart.
-   - Recent orders list.
-3. **Product Management**: Add, edit, delete shoes with multiple image uploads to **Firebase Storage** (plus URL support), sizes, colors, stock, and New Arrival / Popular / Featured flags.
-4. **Category Management**: Full CRUD for Sneakers, Running, Basketball, Casual, Sports, and custom categories.
-5. **Order Management**: Search & status filter, full customer/shipping info, and status updater (`Pending`, `Processing`, `Shipping`, `Delivered`, `Cancelled`).
-6. **Customer Management**: Customer Name, Email, Phone, and Total Orders count.
-7. **Settings**: One-click **Seed Sample Store Data** tool to populate Cloud Firestore.
+- **Primary Brand Color:** `#6C3EF4` (Purple)
+- **Secondary Accent:** `#8E5CFF` (Violet)
+- **Light Background:** `#F8F6FF` | **Dark Mode Background:** `#0F0B1E`
 
 ---
 
-## Project Structure
+## 2. Problem Statement
+
+Small and medium shoe retailers commonly rely on chat messages, paper receipts, or manual spreadsheets to track stock and customer orders. This causes:
+
+1. **Overselling & Stock Mismatches:** Sizes and quantities are not decremented atomically when orders are placed.
+2. **Slow Order & Payment Verification:** Customers cannot easily track order progress or submit structured transfer references for **ABA Bank** and **ACLEDA Bank** KHQR payments.
+3. **Disconnected Storefront & Inventory Tools:** Updating prices, photos, categories, and order statuses requires separate systems instead of one unified real-time platform.
+
+---
+
+## 3. Project Objectives
+
+1. Build a responsive **Material Design 3** mobile and web shoe shopping application with Light Mode and Dark Mode.
+2. Provide **atomic inventory control** during checkout and valid order cancellation using Cloud Firestore transactions.
+3. Support **Cash On Delivery (COD)** as well as **ABA Bank** and **ACLEDA Bank** KHQR checkout with manual administrator verification.
+4. Provide a role-protected **Flutter Web Admin Dashboard** with sales charts, low-stock alerts, product/category management, Firebase Storage image uploads, and order fulfillment tools.
+5. Enforce strict **role-based security rules** in Cloud Firestore and Firebase Storage.
+
+---
+
+## 4. Main Features
+
+### Customer Application (Android, iOS & Web)
+- **Splash & Onboarding:** Branded logo animation and 4-slide store introduction.
+- **Authentication & Guest Mode:** Email/Password registration, Login with **Remember Me** and **Forgot Password**, plus **Browse Store as Guest**.
+- **Home & Discovery:** Search bar, auto-playing promotional banner slider, accepted payments strip, Categories strip, **Shop by Brand** filter chips, New Arrivals, Popular Products, and Featured grid.
+- **Catalog Search & Filtering:** Keyword search, Category filter, Brand filter, Price range filter, and Sorting (`Featured`, `Price Low-High`, `Price High-Low`, `Top Rated`, `Newest`).
+- **Product Detail:** Multi-image gallery with **tap-to-zoom** (`InteractiveViewer`), EU size & color selection, live stock badges, customer reviews (read & submit), **You Might Also Like** recommendations, **Add to Cart**, and **Buy Now**.
+- **Shopping Cart & Rewards:** Stock-capped quantity stepper, Firestore cart sync, and live progress bar toward **FREE Shipping (\$80+)** and **10% VIP Discount (\$150+)**.
+- **Checkout & Promo Codes:** Shipping validation, promo codes (`STEP10`, `FREESHIP`, `SMART20`), duplicate-submission protection, and selectable **Cash On Delivery**, **ABA Bank (KHQR / ABA Pay)**, and **ACLEDA Bank (KHQR / ToanChet)** with USD/KHR conversion and reference submission.
+- **Order Tracking & Profile:** 4-step fulfillment timeline (`Pending` → `Processing` → `Shipping` → `Delivered`), **Cancel Pending Order** (with automatic stock restoration), **Buy Again**, Profile editor, Saved Favorites, and **Dark Mode** switch.
+
+### Admin Web Dashboard (`/#/admin-login`)
+- **Role-Guarded Access:** Enforces `users/{uid}.role == 'admin'` in both `GoRouter` and Firestore rules.
+- **Analytics Overview:** KPI cards (Total Customers, Total Products, Total Orders, Total Revenue), 6-month `fl_chart` **Sales Analytics** & **Monthly Orders** charts, **Pending Bank Payments** alert banner, and **Low Stock Inventory Alerts** with one-click **+10 Stock** restock.
+- **Product Management:** Add/Edit/Delete products, multiple image uploads to **Firebase Storage** (JPG/JPEG/PNG/WebP ≤ 5 MB) with previews, replace/remove controls, upload progress indicator, plus external URL support.
+- **Category & Customer Management:** Category CRUD with live product counts; searchable customer directory with order counts.
+- **Order & Payment Management:** Update order status (`Pending` → `Processing` → `Shipping` → `Delivered` / `Cancelled` with stock restoration) and payment verification status (`Unpaid`, `Awaiting Verification`, `Paid`, `Refunded`).
+- **Settings & Security:** Live ABA & ACLEDA merchant account editor (`settings/payments`), secure **Change Password** & **Send Reset Email** tools, Dark Mode toggle, and one-click sample catalog seeder.
+
+---
+
+## 5. Technologies Used
+
+| Layer | Technology |
+| :--- | :--- |
+| **Framework & Language** | Flutter 3.x (`3.50.1`), Dart (`3.14.0`), Material Design 3 |
+| **State Management** | `provider` (`AuthProvider`, `ProductProvider`, `CategoryProvider`, `CartProvider`, `OrderProvider`, `ThemeProvider`) |
+| **Routing** | `go_router` with declarative Customer & Admin role guards |
+| **Backend Services** | Firebase Authentication, Cloud Firestore, Firebase Storage, Firebase Hosting |
+| **Charts & Media** | `fl_chart`, `cached_network_image`, `image_picker`, `intl`, `uuid` |
+
+---
+
+## 6. System Architecture
+
+![System Architecture Diagram](docs/diagrams/01_system_architecture.png)
+
+Additional architecture, UML, ERD, Sequence, Activity, State, and DFD diagrams (editable `.drawio`, `.svg`, `.png`, and `.mmd`) are stored in [docs/diagrams/](docs/diagrams/).
+
+---
+
+## 7. Folder Structure
 
 ```text
-lib/
-├── core/
-│   ├── constants/        # Brand colors & global store constants
-│   ├── errors/           # AppException & FirebaseAuth error mapping
-│   └── widgets/          # GradientButton, EmptyState, SectionHeader
-├── config/
-│   └── theme.dart        # Material Design 3 theme configuration
-├── models/               # AppUser, ShoeCategory, ShoeProduct, CartItem, StoreOrder
-├── services/             # AuthService, FirestoreService, StorageService, SeedService
-├── providers/            # AuthProvider, ProductProvider, CartProvider, OrderProvider, CategoryProvider
-├── routes/
-│   └── app_router.dart   # Role-aware GoRouter configuration
-├── screens/
-│   ├── splash/
-│   ├── onboarding/
-│   ├── auth/
-│   └── customer/
-├── widgets/              # ProductCard, BannerSlider, ShoeImage, StatusBadge
-├── admin/                # Flutter Web Admin Dashboard screens & sidebar shell
-├── utils/                # Formatters, Validators, SampleData
-├── app.dart
-├── firebase_options.dart
-└── main.dart
+smart_shoe_store/
+├── assets/images/app_logo.png     # Official brand logo asset
+├── lib/
+│   ├── main.dart                  # Firebase initialization & MultiProvider root
+│   ├── app.dart                   # MaterialApp.router with Light/Dark themeMode
+│   ├── config/theme.dart          # Material Design 3 light & dark themes
+│   ├── core/
+│   │   ├── constants/             # AppColors, AppConstants, PaymentMethods (KHQR)
+│   │   ├── errors/                # AppException & Firebase error mapping
+│   │   └── widgets/               # GradientButton, EmptyState, SectionHeader
+│   ├── models/                    # AppUser, ShoeCategory, ShoeProduct, CartItem, StoreOrder
+│   ├── providers/                 # Auth, Category, Product, Cart, Order, Theme providers
+│   ├── routes/app_router.dart     # Role-guarded GoRouter navigation
+│   ├── services/                  # AuthService, FirestoreService, StorageService, SeedService
+│   ├── screens/                   # Splash, Onboarding, Auth & Customer storefront screens
+│   ├── admin/                     # Admin Login, Shell, Dashboard, Products, Categories, Orders, Customers, Settings
+│   ├── widgets/                   # AppLogo, ProductCard, BannerSlider, BankPaymentDialog, StatusBadge, ThemeToggleButton
+│   └── utils/                     # Formatters, Validators, SampleData
+├── test/widget_test.dart          # 26 automated unit & widget tests
+├── docs/                          # Diagrams, Final Report, Presentation, Defense Q&A, Manuals, Screenshots
+├── firestore.rules                # Cloud Firestore role-based & transaction security rules
+├── storage.rules                  # Firebase Storage image validation & role rules
+├── firebase.json                  # Hosting, Firestore & Storage configuration
+└── pubspec.yaml
 ```
 
 ---
 
-## Firebase Database Structure
+## 8. Installation Instructions
 
-- `users/{uid}`: `name`, `email`, `phone`, `role` (`customer` | `admin`), `address`, `favoriteIds[]`, `totalOrders`, `createdAt`
-- `categories/{categoryId}`: `name`, `icon`, `description`, `sortOrder`, `active`
-- `products/{productId}`: `name`, `description`, `brand`, `categoryId`, `price`, `originalPrice`, `images[]`, `sizes[]`, `colors[]`, `stock`, `rating`, `reviewCount`, `reviews[]`, `isNewArrival`, `isPopular`, `featured`, `active`, `createdAt`, `updatedAt`
-- `cart/{uid}/items/{itemKey}`: `productId`, `productName`, `brand`, `image`, `price`, `size`, `color`, `quantity`, `updatedAt`
-- `orders/{orderId}`: `userId`, `customerName`, `phone`, `address`, `items[]`, `subtotal`, `deliveryFee`, `discount`, `total`, `status`, `paymentMethod`, `createdAt`
-
----
-
-## Installation & Setup Guide
-
-### 1. Prerequisites
-- Flutter 3.x & Dart 3.x installed (`flutter doctor`)
-- A Firebase project with **Authentication (Email/Password)**, **Cloud Firestore**, and **Firebase Storage** enabled
+### Prerequisites
+- Flutter 3.x & Dart 3.x (`flutter doctor -v`)
+- Android Studio (Android SDK) and/or Xcode (for iOS on macOS)
+- Google Chrome (for Flutter Web)
 - Firebase CLI (`npm install -g firebase-tools`) & FlutterFire CLI (`dart pub global activate flutterfire_cli`)
 
-### 2. Configure Firebase
-This project includes `lib/firebase_options.dart` and native config files. To point to your own Firebase project:
+### Install Dependencies
 ```bash
-firebase login
-flutterfire configure
-```
-Select **Android**, **iOS**, and **Web**.
-
-### 3. Deploy Security Rules
-```bash
-firebase deploy --only firestore:rules,storage
-```
-
-### 4. Install Dependencies & Run
-```bash
+git clone https://github.com/vidtsugikuni/Smart-Shoes-Store.git
+cd Smart-Shoes-Store
 flutter pub get
 ```
 
-Run Customer Mobile App (Android/iOS):
-```bash
-flutter run
-```
+---
 
-Run Admin Web Dashboard (Chrome):
-```bash
-flutter run -d chrome
-```
-(Web opens directly on `/admin-login`; mobile opens on `/splash`.)
+## 9. Firebase Setup
 
-Build Production Web Bundle:
-```bash
-flutter build web --release
-```
-
-### 5. Create an Admin Account & Seed Sample Data
-1. Register a regular user account in the Customer App.
-2. Open **Firebase Console → Firestore → `users/{uid}`** and change `role` from `"customer"` to `"admin"`.
-3. Sign in at `/admin-login` on Flutter Web.
-4. Go to **Settings → Seed Sample Store Data** to populate the 5 shoe categories and 10 sample products into Firestore.
+1. Authenticate and link your Firebase project (`smart-shoe-store-92523` or your own project):
+   ```bash
+   firebase login
+   flutterfire configure
+   ```
+   *(Note: `lib/firebase_options.dart` is ignored in `.gitignore` so project-specific configuration stays outside public version control.)*
+2. Enable **Authentication (Email/Password)**, **Cloud Firestore**, and **Firebase Storage** in Firebase Console.
+3. Deploy security rules and indexes:
+   ```bash
+   firebase deploy --only firestore
+   firebase deploy --only storage
+   ```
+4. Create an administrator account by registering a user and setting `role: "admin"` on `users/{uid}` in Cloud Firestore Console (self-registration enforces `role: "customer"`).
 
 ---
 
-## Verification & Testing
+## 10. Database Structure
+
+Cloud Firestore collections and subcollections implemented in the project:
+
+| Path | Purpose | Key Fields |
+| :--- | :--- | :--- |
+| `users/{uid}` | Customer & Admin profiles | `name`, `email`, `phone`, `role`, `address`, `favoriteIds[]` *(embedded)*, `totalOrders`, `createdAt` |
+| `categories/{categoryId}` | Footwear categories | `name`, `icon`, `description`, `sortOrder`, `active` |
+| `products/{productId}` | Shoe catalog & inventory | `name`, `description`, `brand`, `categoryId`, `price`, `originalPrice`, `images[]`, `sizes[]`, `colors[]`, `stock`, `rating`, `reviewCount`, `reviews[]` *(embedded)*, `isNewArrival`, `isPopular`, `featured`, `active` |
+| `cart/{uid}/items/{itemKey}` | Per-user synced cart *(subcollection)* | `productId`, `productName`, `brand`, `image`, `price`, `size`, `color`, `quantity`, `updatedAt` |
+| `orders/{orderId}` | Customer orders & payments | `userId`, `customerName`, `phone`, `address`, `items[]` *(embedded)*, `subtotal`, `deliveryFee`, `discount`, `total`, `status`, `paymentMethod`, `paymentStatus`, `paymentReference`, `createdAt`, `updatedAt` |
+| `settings/payments` | Store ABA & ACLEDA KHQR config | `abaAccountName`, `abaAccountNumber`, `abaKhqrId`, `acledaAccountName`, `acledaAccountNumber`, `acledaKhqrId`, `updatedAt` |
+
+Firebase Storage folder paths (`storage.rules`):
+- `products/{productId}/{imageId}` (public read, admin write/delete, ≤ 5 MB)
+- `categories/{categoryId}/{imageId}` (public read, admin write/delete, ≤ 5 MB)
+- `users/{userId}/profile/{imageId}` (owner/admin read, write, delete, ≤ 5 MB)
+
+---
+
+## 11. Running the Customer Application
+
+- **Android / iOS Emulator or Device:**
+  ```bash
+  flutter run
+  ```
+- **Customer Web Application (Chrome):**
+  ```bash
+  flutter run -d chrome
+  ```
+  Click **Browse Store as Guest** or sign in to shop.
+
+---
+
+## 12. Running the Admin Dashboard
+
+- Launch Flutter Web (`flutter run -d chrome`) or open the live Admin URL:
+  - **Admin Portal:** https://smart-shoe-store-92523.web.app/#/admin-login
+- Sign in with an account whose Firestore `users/{uid}.role` is `"admin"`.
+
+---
+
+## 13. Testing Instructions
+
 ```bash
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 ```
->>>>>>> c1200eb (Initial commit for smart_shoe_store)
+
+See [docs/testing/Testing_Report.md](docs/testing/Testing_Report.md) for the full automated and manual QA test matrix.
+
+---
+
+## 14. Screenshots
+
+| Customer Login | Customer Home (Mobile) | Categories | Dark Mode |
+| :---: | :---: | :---: | :---: |
+| ![Login](docs/screenshots/01_login_screen.png) | ![Home](docs/screenshots/04_customer_home_mobile.png) | ![Categories](docs/screenshots/06_categories_screen.png) | ![Dark Mode](docs/screenshots/12_customer_home_dark_mode.png) |
+
+| Responsive Desktop Storefront | Admin Web Login |
+| :---: | :---: |
+| ![Desktop Home](docs/screenshots/05_customer_home_desktop.png) | ![Admin Login](docs/screenshots/10_admin_login_web.png) |
+
+---
+
+## 15. Live Demonstration Links
+
+- **Live Customer & Storefront Website:** https://smart-shoe-store-92523.web.app
+- **Live Admin Web Dashboard:** https://smart-shoe-store-92523.web.app/#/admin-login
+- **GitHub Repository:** https://github.com/vidtsugikuni/Smart-Shoes-Store
+
+---
+
+## 16. Known Limitations
+
+- **Bank Payment Verification:** ABA Bank and ACLEDA Bank KHQR transfers are confirmed via manual admin verification (`Awaiting Verification` → `Paid`) rather than automated live banking webhook APIs, which require registered business merchant contracts.
+- **Firebase Storage Activation:** Firebase Storage upload rules and service code are implemented and validated; uploading local files directly to the live cloud bucket requires activating Storage once in Firebase Console (`Get Started`) and running `firebase deploy --only storage`.
+- **Single-Currency Display Base:** Prices are stored in USD and converted to KHR (`4,100 KHR/USD`) inside the KHQR payment dialog using a fixed display rate.
+
+---
+
+## 17. Future Improvements
+
+- Real-time ABA PayWay / Bakong KHQR webhook integration for automatic payment confirmation.
+- Firebase Cloud Messaging (FCM) push notifications for order status transitions.
+- Server-side Cloud Functions for coupon validation, invoice PDF receipts, and inventory audit logs.
+- Multi-language UI localization (English & Khmer) across all storefront and admin screens.
+
+---
+
+## 18. Author Information
+
+- **Student Name:** NGY David
+- **Major:** Information Technology Engineering
+- **Project:** M3 Shoes Store — Mobile E-Commerce and Inventory Management System
+- **GitHub:** https://github.com/vidtsugikuni

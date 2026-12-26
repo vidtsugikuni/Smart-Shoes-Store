@@ -72,8 +72,9 @@ class CartTotals {
       }
     }
 
-    final total =
-        (subtotal + deliveryFee - discount).clamp(0.0, double.infinity).toDouble();
+    final total = (subtotal + deliveryFee - discount)
+        .clamp(0.0, double.infinity)
+        .toDouble();
     return CartTotals(
       subtotal: subtotal,
       deliveryFee: deliveryFee,
@@ -92,7 +93,9 @@ class CartProvider extends ChangeNotifier {
   String? _uid;
 
   CartProvider({FirestoreService? firestoreService, bool enableFirebase = true})
-      : _firestore = enableFirebase ? (firestoreService ?? FirestoreService()) : firestoreService;
+      : _firestore = enableFirebase
+            ? (firestoreService ?? FirestoreService())
+            : firestoreService;
 
   List<CartItem> get items => _items.values.toList();
 

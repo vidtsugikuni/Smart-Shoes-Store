@@ -1,0 +1,8 @@
+flowchart TD
+  DB[("Cloud Firestore (default)\nsmart-shoe-store-92523")]
+  DB --> Users["users/{uid}\nname, email, phone, role, address\nfavoriteIds[] (embedded), totalOrders, createdAt"]
+  DB --> Cats["categories/{categoryId}\nname, icon, description, sortOrder, active"]
+  DB --> Prods["products/{productId}\nname, brand, categoryId, price, originalPrice\nimages[], sizes[], colors[], stock, rating\nreviews[] (embedded ProductReview), flags"]
+  DB --> Cart["cart/{uid}/items/{itemKey}\n(Subcollection)\nproductId, productName, brand, image\nprice, size, color, quantity, updatedAt"]
+  DB --> Orders["orders/{orderId}\nuserId, customerName, phone, address\nitems[] (embedded OrderItem), subtotal, deliveryFee\ndiscount, total, status, paymentMethod\npaymentStatus, paymentReference (embedded)"]
+  DB --> Settings["settings/payments\nabaAccountName, abaAccountNumber, abaKhqrId\nacledaAccountName, acledaAccountNumber, acledaKhqrId"]

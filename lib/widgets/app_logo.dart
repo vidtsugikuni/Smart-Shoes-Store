@@ -39,7 +39,8 @@ class AppLogo extends StatelessWidget {
           height: size,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
-            decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+            decoration:
+                const BoxDecoration(gradient: AppColors.primaryGradient),
             alignment: Alignment.center,
             child: Icon(
               Icons.directions_run_rounded,

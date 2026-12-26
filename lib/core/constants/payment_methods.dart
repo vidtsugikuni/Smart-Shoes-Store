@@ -88,8 +88,7 @@ class BankPaymentSettings {
 
   factory BankPaymentSettings.fromMap(Map<String, dynamic> map) {
     return BankPaymentSettings(
-      abaAccountName:
-          (map['abaAccountName'] ?? 'SMART SHOE STORE').toString(),
+      abaAccountName: (map['abaAccountName'] ?? 'SMART SHOE STORE').toString(),
       abaAccountNumber: (map['abaAccountNumber'] ?? '001 234 567').toString(),
       abaKhqrId: (map['abaKhqrId'] ?? 'smartshoestore@abaa').toString(),
       acledaAccountName:

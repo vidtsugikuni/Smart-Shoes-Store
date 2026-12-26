@@ -1,0 +1,9 @@
+erDiagram
+  APP_USER ||--o{ STORE_ORDER : places
+  APP_USER ||--o{ CART_ITEM : owns_in_subcollection
+  SHOE_CATEGORY ||--o{ SHOE_PRODUCT : categorizes
+  SHOE_PRODUCT ||--o{ PRODUCT_REVIEW : embeds_reviews
+  SHOE_PRODUCT ||--o{ ORDER_ITEM : ordered_as
+  STORE_ORDER ||--|{ ORDER_ITEM : embeds_items
+  SHOE_PRODUCT ||--o{ CART_ITEM : referenced_by
+  BANK_PAYMENT_SETTINGS ||..o{ STORE_ORDER : configures_khqr_for

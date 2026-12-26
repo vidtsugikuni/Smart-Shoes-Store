@@ -1,0 +1,22 @@
+sequenceDiagram
+  actor Customer
+  participant Chk as CheckoutScreen
+  participant KHQR as BankPaymentDialog
+  participant OrdP as OrderProvider
+  participant FS as FirestoreService (Transaction)
+  participant ProdP as ProductProvider
+  Customer->>Chk: Fill shipping info, promo code & select payment
+  Chk->>Chk: Calculate CartTotals (shipping + discount)
+  alt ABA or ACLEDA selected
+    Chk->>KHQR: Show KHQR (USD/KHR, account, ref)
+    Customer->>KHQR: Complete transfer & submit reference
+    KHQR-->>Chk: BankPaymentResult (status: Awaiting Verification)
+  end
+  Chk->>OrdP: placeOrder(items, method, paymentStatus, ref, promo)
+  OrdP->>FS: runTransaction(createOrder)
+  FS->>FS: Verify active & stock >= qty for each product
+  FS->>FS: Decrement products/{id}.stock & increment users/{uid}.totalOrders
+  FS->>FS: Create orders/{orderId} (Pending)
+  FS-->>OrdP: Commit success
+  OrdP->>ProdP: decrementLocalStock() & clear cart
+  Chk-->>Customer: Navigate to OrderSuccessScreen

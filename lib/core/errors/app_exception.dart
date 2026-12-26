@@ -10,10 +10,12 @@ class AppException implements Exception {
   factory AppException.fromError(Object error) {
     if (error is AppException) return error;
     if (error is FirebaseAuthException) {
-      return AppException(_mapAuthCode(error.code, error.message), code: error.code);
+      return AppException(_mapAuthCode(error.code, error.message),
+          code: error.code);
     }
     if (error is FirebaseException) {
-      return AppException(error.message ?? 'A cloud database error occurred.', code: error.code);
+      return AppException(error.message ?? 'A cloud database error occurred.',
+          code: error.code);
     }
     final raw = error.toString().replaceFirst('Exception: ', '');
     return AppException(raw.isEmpty ? 'An unexpected error occurred.' : raw);

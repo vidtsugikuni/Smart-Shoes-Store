@@ -22,9 +22,11 @@ class AuthProvider extends ChangeNotifier {
     AuthService? authService,
     FirestoreService? firestoreService,
     bool listenToAuth = true,
-  })  : _authService = listenToAuth ? (authService ?? AuthService()) : authService,
-        _firestoreService =
-            listenToAuth ? (firestoreService ?? FirestoreService()) : firestoreService {
+  })  : _authService =
+            listenToAuth ? (authService ?? AuthService()) : authService,
+        _firestoreService = listenToAuth
+            ? (firestoreService ?? FirestoreService())
+            : firestoreService {
     if (listenToAuth && _authService != null) {
       _authSub = _authService.authStateChanges().listen(_handleAuthChanged);
     } else {
@@ -137,6 +139,20 @@ class AuthProvider extends ChangeNotifier {
   Future<void> resetPassword(String email) async {
     try {
       await _authService!.sendPasswordResetEmail(email);
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await _authService!.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
     } catch (e) {
       throw AppException.fromError(e);
     }

@@ -74,7 +74,8 @@ class SampleData {
           userId: 'demo_u1',
           userName: 'Alex Rivera',
           rating: 5.0,
-          comment: 'Super lightweight and the purple accent looks incredible in person.',
+          comment:
+              'Super lightweight and the purple accent looks incredible in person.',
           createdAt: DateTime(2026, 11, 14),
         ),
         ProductReview(

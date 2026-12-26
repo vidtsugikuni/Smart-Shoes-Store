@@ -1,0 +1,58 @@
+classDiagram
+  class AppUser {
+    +String id
+    +String name
+    +String email
+    +String role
+    +List~String~ favoriteIds
+    +int totalOrders
+    +bool isAdmin
+  }
+  class ShoeProduct {
+    +String id
+    +String name
+    +String brand
+    +String categoryId
+    +double price
+    +int stock
+    +List~ProductReview~ reviews
+    +bool hasDiscount
+  }
+  class ShoeCategory {
+    +String id
+    +String name
+    +String icon
+    +bool active
+  }
+  class CartItem {
+    +ShoeProduct product
+    +String size
+    +String color
+    +int quantity
+    +String key
+    +double total
+  }
+  class StoreOrder {
+    +String id
+    +String userId
+    +List~OrderItem~ items
+    +double total
+    +String status
+    +String paymentMethod
+    +String paymentStatus
+    +String? paymentReference
+  }
+  class AuthProvider
+  class ProductProvider
+  class CartProvider
+  class OrderProvider
+  class FirestoreService
+  class StorageService
+  AuthProvider --> AppUser
+  ProductProvider --> ShoeProduct
+  CartProvider --> CartItem
+  CartItem --> ShoeProduct
+  OrderProvider --> StoreOrder
+  ProductProvider --> FirestoreService
+  ProductProvider --> StorageService
+  OrderProvider --> FirestoreService

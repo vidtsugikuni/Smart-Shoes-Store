@@ -124,10 +124,10 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => _openListing(context),
                 decoration: InputDecoration(
                   hintText: 'Search Nike, Running, Sneakers...',
-                  prefixIcon:
-                      const Icon(Icons.search_rounded, color: AppColors.primary),
-                  suffixIcon: Icon(Icons.tune_rounded,
-                      color: AppColors.muted(context)),
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      color: AppColors.primary),
+                  suffixIcon:
+                      Icon(Icons.tune_rounded, color: AppColors.muted(context)),
                 ),
               ),
             ),
@@ -398,7 +398,8 @@ class HomeScreen extends StatelessWidget {
                     SectionHeader(
                       title: 'New Arrival Shoes',
                       actionText: 'View All',
-                      onAction: () => _openListing(context, title: 'New Arrivals'),
+                      onAction: () =>
+                          _openListing(context, title: 'New Arrivals'),
                     ),
                     SizedBox(
                       height: 256,

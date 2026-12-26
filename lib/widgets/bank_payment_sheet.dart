@@ -323,13 +323,18 @@ class _BankPaymentDialogState extends State<BankPaymentDialog> {
             color: AppColors.muted(context),
           ),
         ),
-        const Spacer(),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-            color: AppColors.ink(context),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: AppColors.ink(context),
+            ),
           ),
         ),
         const SizedBox(width: 6),
@@ -407,8 +412,7 @@ class _KhqrMatrixPainter extends CustomPainter {
         // Skip center logo cutout.
         if (r >= 8 && r <= 12 && c >= 8 && c <= 12) continue;
 
-        final bitMix =
-            ((seed ^ (r * 37 + c * 17)) * 2654435761) & 0xFFFFFFFF;
+        final bitMix = ((seed ^ (r * 37 + c * 17)) * 2654435761) & 0xFFFFFFFF;
         final isTiming = (r == 6 || c == 6) && ((r + c).isEven);
         if (isTiming || (bitMix & 1) == 0) {
           canvas.drawRect(

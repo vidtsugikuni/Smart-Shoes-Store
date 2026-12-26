@@ -1,0 +1,26 @@
+flowchart LR
+  Cust["Customer"]
+  Adm["Admin"]
+  P1(("1.0 Auth &\nRole Guard"))
+  P2(("2.0 Catalog &\nReview Engine"))
+  P3(("3.0 Cart &\nPromo Engine"))
+  P4(("4.0 Checkout &\nKHQR Processing"))
+  P5(("5.0 Order &\nPayment Admin"))
+  P6(("6.0 Inventory &\nAnalytics"))
+  D1[("D1: users")]
+  D2[("D2: categories & products")]
+  D3[("D3: cart/{uid}/items")]
+  D4[("D4: orders")]
+  D5[("D5: settings/payments")]
+  D6[("D6: Firebase Storage")]
+  Cust --> P1 & P2 & P3 & P4
+  Adm --> P1 & P5 & P6
+  P1 <--> D1
+  P2 <--> D2
+  P3 <--> D3
+  P4 --> D4 & D2
+  D5 --> P4
+  P5 <--> D4
+  P5 --> D2
+  P6 <--> D2 & D6
+  D4 --> P6

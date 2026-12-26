@@ -125,6 +125,32 @@ class AuthService {
     }
   }
 
+  /// Securely rotates the signed-in user's password after re-authenticating.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null || user.email == null) {
+      throw const AppException('No authenticated user session found.');
+    }
+    if (newPassword.length < 8) {
+      throw const AppException(
+        'New password must be at least 8 characters long.',
+      );
+    }
+    try {
+      final credential = EmailAuthProvider.credential(
+        email: user.email!,
+        password: currentPassword,
+      );
+      await user.reauthenticateWithCredential(credential);
+      await user.updatePassword(newPassword);
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
   Future<void> logout() async {
     await _auth.signOut();
   }

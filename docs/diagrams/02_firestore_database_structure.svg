@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="880" viewBox="0 0 1440 880">
+<defs>
+  <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#6C3EF4"/>
+    <stop offset="100%" stop-color="#8E5CFF"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D1B69" flood-opacity="0.10"/>
+  </filter>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6C3EF4"/></marker>
+  <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1836"/></marker>
+  <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/></marker>
+  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+  <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+</defs>
+<rect width="1440" height="880" fill="#F8F6FF"/>
+<rect x="0" y="0" width="1440" height="82" fill="url(#hdrGrad)"/>
+<text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">2. Cloud Firestore Database Structure</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">Actual Implemented Collections, Subcollections, and Embedded Fields in smart-shoe-store-92523</text>
+<text x="1404" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
+<path d="M 720.0 174 C 720.0 199.0, 250.0 199.0, 250.0 224" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 720.0 174 C 720.0 199.0, 720.0 199.0, 720.0 224" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 720.0 174 C 720.0 199.0, 1190.0 199.0, 1190.0 224" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 720.0 174 C 720.0 347.0, 250.0 347.0, 250.0 520" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 720.0 174 C 720.0 325.0, 720.0 325.0, 720.0 476" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<path d="M 720.0 174 C 720.0 384.0, 1190.0 384.0, 1190.0 594" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="510" y="108" width="420" height="66" rx="14" fill="#6C3EF4" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<text x="720.0" y="134" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Cloud Firestore Database: (default)</text>
+<text x="720.0" y="154" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#FFFFFF">Project: smart-shoe-store-92523 • Protected by firestore.rules</text>
+<rect x="40" y="224" width="420" height="240" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 40 236 Q 40 224 52 224 H 448 Q 460 224 460 236 V 258 H 40 Z" fill="#6C3EF4"/>
+<text x="52" y="246" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">users / {uid}</text>
+<text x="52" y="276" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">id (docId) : String (Firebase Auth UID)</text>
+<text x="52" y="294" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">name : String</text>
+<text x="52" y="312" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">email : String</text>
+<text x="52" y="330" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">phone : String</text>
+<text x="52" y="348" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">role : &#x27;customer&#x27; | &#x27;admin&#x27;</text>
+<text x="52" y="366" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">address : String</text>
+<text x="52" y="384" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">favoriteIds : List&lt;String&gt;  [embedded favorites]</text>
+<text x="52" y="402" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">totalOrders : int</text>
+<text x="52" y="420" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">createdAt : ISO-8601 String</text>
+<line x1="48" y1="433" x2="452" y2="433" stroke="#C8B8FA" stroke-width="1"/>
+<text x="52" y="456" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Rules: owner/admin read; signup forces customer</text>
+<rect x="510" y="224" width="420" height="200" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 510 236 Q 510 224 522 224 H 918 Q 930 224 930 236 V 258 H 510 Z" fill="#6C3EF4"/>
+<text x="522" y="246" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">categories / {categoryId}</text>
+<text x="522" y="276" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">id (docId) : String (e.g. sneakers, running)</text>
+<text x="522" y="294" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">name : String</text>
+<text x="522" y="312" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">icon : String (emoji)</text>
+<text x="522" y="330" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">description : String</text>
+<text x="522" y="348" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">sortOrder : int</text>
+<text x="522" y="366" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">active : bool</text>
+<line x1="518" y1="379" x2="922" y2="379" stroke="#C8B8FA" stroke-width="1"/>
+<text x="522" y="402" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Rules: public read; admin write</text>
+<rect x="980" y="224" width="420" height="326" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 980 236 Q 980 224 992 224 H 1388 Q 1400 224 1400 236 V 258 H 980 Z" fill="#6C3EF4"/>
+<text x="992" y="246" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">products / {productId}</text>
+<text x="992" y="276" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">id (docId) : String</text>
+<text x="992" y="294" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">name, description, brand : String</text>
+<text x="992" y="312" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">categoryId : String  [ref -&gt; categories]</text>
+<text x="992" y="330" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">price, originalPrice? : double</text>
+<text x="992" y="348" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">images, sizes, colors : List&lt;String&gt;</text>
+<text x="992" y="366" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">stock : int  (decremented on checkout)</text>
+<text x="992" y="384" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">rating : double | reviewCount : int</text>
+<text x="992" y="402" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">reviews : List&lt;Map&gt;  [embedded ProductReview]</text>
+<text x="992" y="420" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">  {id, userId, userName, rating, comment, createdAt}</text>
+<text x="992" y="438" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">isNewArrival, isPopular, featured, active : bool</text>
+<text x="992" y="456" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">createdAt, updatedAt : ISO-8601 String</text>
+<line x1="988" y1="469" x2="1392" y2="469" stroke="#C8B8FA" stroke-width="1"/>
+<text x="992" y="492" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Rules: public active read; admin CRUD;</text>
+<text x="992" y="510" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">signed-in review / checkout stock / cancel restore</text>
+<rect x="40" y="520" width="420" height="242" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 40 532 Q 40 520 52 520 H 448 Q 460 520 460 532 V 554 H 40 Z" fill="#6C3EF4"/>
+<text x="52" y="542" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">cart / {uid} / items / {itemKey}</text>
+<text x="52" y="572" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Subcollection path: cart/{uid}/items/{productId_size_color}</text>
+<text x="52" y="590" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">productId : String  [ref -&gt; products]</text>
+<text x="52" y="608" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">productName, brand, image : String</text>
+<text x="52" y="626" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">price : double</text>
+<text x="52" y="644" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">size, color : String</text>
+<text x="52" y="662" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">quantity : int</text>
+<text x="52" y="680" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">updatedAt : ISO-8601 String</text>
+<line x1="48" y1="693" x2="452" y2="693" stroke="#C8B8FA" stroke-width="1"/>
+<text x="52" y="716" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Rules: owner or admin read/write only</text>
+<rect x="510" y="476" width="420" height="344" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 510 488 Q 510 476 522 476 H 918 Q 930 476 930 488 V 510 H 510 Z" fill="#6C3EF4"/>
+<text x="522" y="498" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">orders / {orderId}</text>
+<text x="522" y="528" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">id (docId) : String (e.g. SSS-A1B2C3)</text>
+<text x="522" y="546" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">userId : String  [ref -&gt; users]</text>
+<text x="522" y="564" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">customerName, phone, address : String</text>
+<text x="522" y="582" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">items : List&lt;Map&gt;  [embedded OrderItem]</text>
+<text x="522" y="600" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">  {productId, name, image, price, size, color, qty}</text>
+<text x="522" y="618" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">subtotal, deliveryFee, discount, total : double</text>
+<text x="522" y="636" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">status : Pending|Processing|Shipping|Delivered|Cancelled</text>
+<text x="522" y="654" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">paymentMethod : COD | ABA Bank | ACLEDA Bank</text>
+<text x="522" y="672" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">paymentStatus : Unpaid|Awaiting Verification|Paid|Refunded</text>
+<text x="522" y="690" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">paymentReference? : String  [embedded payment ref]</text>
+<text x="522" y="708" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">createdAt, updatedAt : ISO-8601 String</text>
+<line x1="518" y1="721" x2="922" y2="721" stroke="#C8B8FA" stroke-width="1"/>
+<text x="522" y="744" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Rules: create Pending + Unpaid/Awaiting Verification</text>
+<text x="522" y="762" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">owner read &amp; cancel Pending; admin full update</text>
+<rect x="980" y="594" width="420" height="226" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2" filter="url(#cardShadow)"/>
+<path d="M 980 606 Q 980 594 992 594 H 1388 Q 1400 594 1400 606 V 628 H 980 Z" fill="#6C3EF4"/>
+<text x="992" y="616" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">settings / payments</text>
+<text x="992" y="646" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Document ID: &#x27;payments&#x27; in settings collection</text>
+<text x="992" y="664" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">abaAccountName : String</text>
+<text x="992" y="682" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">abaAccountNumber : String</text>
+<text x="992" y="700" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">abaKhqrId : String</text>
+<text x="992" y="718" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">acledaAccountName : String</text>
+<text x="992" y="736" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">acledaAccountNumber : String</text>
+<text x="992" y="754" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">acledaKhqrId : String</text>
+<text x="992" y="772" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">updatedAt : ISO-8601 String</text>
+<line x1="988" y1="785" x2="1392" y2="785" stroke="#C8B8FA" stroke-width="1"/>
+<text x="992" y="808" font-family="Menlo, Monaco, monospace" font-size="11.5" fill="#1F1836">Rules: public read; admin write only</text>
+</svg>

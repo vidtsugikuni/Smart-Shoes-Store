@@ -99,6 +99,126 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     }
   }
 
+  Future<void> _showChangePasswordDialog() async {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool updating = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Change Admin Password'),
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: currentCtrl,
+                    obscureText: true,
+                    validator: (v) => (v == null || v.isEmpty)
+                        ? 'Current password is required'
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Current Password',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: newCtrl,
+                    obscureText: true,
+                    validator: (v) => (v == null || v.length < 8)
+                        ? 'Use at least 8 characters'
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'New Password (min 8 chars)',
+                      prefixIcon: Icon(Icons.vpn_key_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: confirmCtrl,
+                    obscureText: true,
+                    validator: (v) =>
+                        v != newCtrl.text ? 'Passwords do not match' : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm New Password',
+                      prefixIcon: Icon(Icons.verified_user_outlined),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: updating ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: updating
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setModalState(() => updating = true);
+                      try {
+                        await context.read<AuthProvider>().changePassword(
+                              currentPassword: currentCtrl.text,
+                              newPassword: newCtrl.text,
+                            );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Admin password updated securely.',
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setModalState(() => updating = false);
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text(e.toString())),
+                          );
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(minimumSize: const Size(120, 42)),
+              child: Text(updating ? 'Updating...' : 'Update Password'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sendPasswordReset() async {
+    final email = context.read<AuthProvider>().profile?.email ?? '';
+    if (email.isEmpty) return;
+    try {
+      await context.read<AuthProvider>().resetPassword(email);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Password reset email sent to $email')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
   Future<void> _seedFirestore() async {
     setState(() => _seeding = true);
     try {
@@ -199,6 +319,49 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               ),
             );
           },
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Account Security',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Rotate your administrator password securely through Firebase Authentication.',
+                  style: TextStyle(color: AppColors.muted(context)),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: _showChangePasswordDialog,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(190, 44),
+                      ),
+                      icon: const Icon(Icons.lock_reset_rounded),
+                      label: const Text('Change Password'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _sendPasswordReset,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(210, 44),
+                      ),
+                      icon: const Icon(Icons.mark_email_read_outlined),
+                      label: const Text('Send Reset Email'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         Card(
@@ -331,7 +494,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   ),
                   icon: const Icon(Icons.cloud_sync_outlined),
                   label: Text(
-                    _seeding ? 'Seeding Firestore...' : 'Seed Sample Store Data',
+                    _seeding
+                        ? 'Seeding Firestore...'
+                        : 'Seed Sample Store Data',
                   ),
                 ),
               ],

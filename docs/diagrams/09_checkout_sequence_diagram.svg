@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="820" viewBox="0 0 1420 820">
+<defs>
+  <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#6C3EF4"/>
+    <stop offset="100%" stop-color="#8E5CFF"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D1B69" flood-opacity="0.10"/>
+  </filter>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6C3EF4"/></marker>
+  <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1836"/></marker>
+  <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/></marker>
+  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+  <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+</defs>
+<rect width="1420" height="820" fill="#F8F6FF"/>
+<rect x="0" y="0" width="1420" height="82" fill="url(#hdrGrad)"/>
+<text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">9. Checkout &amp; Atomic Inventory Sequence Diagram</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">Promo Evaluation, Bank KHQR Confirmation, Atomic Stock Transaction &amp; Order Creation</text>
+<text x="1384" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
+<line x1="90.0" y1="168" x2="90.0" y2="768" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="-4.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="-4.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="90.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Customer</text>
+<text x="90.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Authenticated</text>
+<rect x="18.0" y="768" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="90.0" y="788" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Customer</text>
+<line x1="338.0" y1="168" x2="338.0" y2="768" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="244.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="244.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="338.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">CheckoutScreen</text>
+<text x="338.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Duplicate-Tap Guard</text>
+<rect x="266.0" y="768" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="338.0" y="788" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">CheckoutScreen</text>
+<line x1="586.0" y1="168" x2="586.0" y2="768" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="492.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="492.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="586.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">BankPaymentDialog</text>
+<text x="586.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">ABA / ACLEDA KHQR</text>
+<rect x="514.0" y="768" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="586.0" y="788" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">BankPaymentDialog</text>
+<line x1="834.0" y1="168" x2="834.0" y2="768" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="740.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="740.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="834.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">OrderProvider</text>
+<text x="834.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">CartTotals + Order</text>
+<rect x="762.0" y="768" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="834.0" y="788" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">OrderProvider</text>
+<line x1="1082.0" y1="168" x2="1082.0" y2="768" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="988.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="988.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="1082.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Cloud Firestore</text>
+<text x="1082.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Atomic Transaction</text>
+<rect x="1010.0" y="768" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="1082.0" y="788" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Cloud Firestore</text>
+<line x1="1330.0" y1="168" x2="1330.0" y2="768" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="1236.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="1236.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="1330.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Product &amp; Cart</text>
+<text x="1330.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Local State Sync</text>
+<rect x="1258.0" y="768" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="1330.0" y="788" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Product &amp; Cart</text>
+<line x1="90.0" y1="204.0" x2="338.0" y2="204.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="99.0" y="182.0" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="214.0" y="196.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">1. Submit shipping info, promo code &amp; payment method</text>
+<path d="M 338.0 253.0909090909091 H 390.0 V 275.0909090909091 H 344.0" fill="none" stroke="#8E5CFF" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="396.0" y="247.0909090909091" width="310" height="24" rx="6" fill="#FFFFFF" stroke="#C8B8FA"/>
+<text x="404.0" y="263.0909090909091" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1F1836">2. Guard _submitting / _awaitingPaymentDialog &amp; validate</text>
+<line x1="338.0" y1="302.1818181818182" x2="586.0" y2="302.1818181818182" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="347.0" y="280.1818181818182" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="462.0" y="294.1818181818182" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">3. [If ABA/ACLEDA] Open KHQR dialog (USD &amp; KHR totals)</text>
+<line x1="90.0" y1="351.27272727272725" x2="586.0" y2="351.27272727272725" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="173.0" y="329.27272727272725" width="330.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="338.0" y="343.27272727272725" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">4. Scan/transfer &amp; enter reference -&gt; Confirm</text>
+<line x1="586.0" y1="400.3636363636364" x2="338.0" y2="400.3636363636364" stroke="#D97706" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowW)"/>
+<rect x="347.0" y="378.3636363636364" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="462.0" y="392.3636363636364" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">5. Return reference (paymentStatus = &#x27;Awaiting Verification&#x27;)</text>
+<line x1="338.0" y1="449.4545454545455" x2="834.0" y2="449.4545454545455" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="375.5" y="427.4545454545455" width="421.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="586.0" y="441.4545454545455" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">6. placeOrder(userId, shipping, items, payment, promoCode)</text>
+<line x1="834.0" y1="498.54545454545456" x2="1082.0" y2="498.54545454545456" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="843.0" y="476.54545454545456" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="958.0" y="490.54545454545456" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">7. runTransaction: read products/{id} &amp; users/{uid}</text>
+<path d="M 1082.0 547.6363636363636 H 1030.0 V 569.6363636363636 H 1076.0" fill="none" stroke="#16A34A" stroke-width="2.2" marker-end="url(#arrowS)"/>
+<rect x="714.0" y="541.6363636363636" width="310" height="24" rx="6" fill="#FFFFFF" stroke="#C8B8FA"/>
+<text x="724.0" y="557.6363636363636" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1F1836">8. Validate stock, decrement qty, +1 totalOrders</text>
+<line x1="1082.0" y1="596.7272727272727" x2="834.0" y2="596.7272727272727" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowS)"/>
+<rect x="843.0" y="574.7272727272727" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="958.0" y="588.7272727272727" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">9. Write orders/{SSS-XXXXXX} (Pending) &amp; commit</text>
+<line x1="834.0" y1="645.8181818181819" x2="1330.0" y2="645.8181818181819" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="889.0" y="623.8181818181819" width="386.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="1082.0" y="637.8181818181819" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">10. decrementLocalStock() &amp; clear Firestore/local cart</text>
+<line x1="338.0" y1="694.909090909091" x2="90.0" y2="694.909090909091" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowS)"/>
+<rect x="99.0" y="672.909090909091" width="230.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="214.0" y="686.909090909091" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">11. Show OrderSuccessScreen (#orderId &amp; payment badge)</text>
+</svg>

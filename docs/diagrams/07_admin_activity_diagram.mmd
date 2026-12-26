@@ -1,0 +1,12 @@
+flowchart TD
+  Start((Start)) --> Login["Admin Sign-In (#/admin-login)"]
+  Login --> Check{"Firestore role == 'admin'?"}
+  Check -- No --> Deny["Sign Out & Show Access Denied"]
+  Check -- Yes --> Dash["Admin Dashboard (KPIs, Charts, Alerts)"]
+  Dash --> Prod["Product CRUD & Storage Uploads"]
+  Dash --> Cat["Category CRUD"]
+  Dash --> Ord["Order Fulfillment & ABA/ACLEDA Verification"]
+  Dash --> Cust["Customer Directory & Order Counts"]
+  Dash --> Set["ABA/ACLEDA Settings, Password Rotation, Seed & Dark Mode"]
+  Prod & Cat & Ord & Cust & Set --> Save["Sync Changes to Cloud Firestore / Storage"]
+  Save --> Logout((Admin Logout))

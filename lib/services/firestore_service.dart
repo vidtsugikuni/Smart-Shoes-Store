@@ -39,7 +39,9 @@ class FirestoreService {
     try {
       final docRef = category.id.isEmpty
           ? _db.collection('categories').doc(
-                category.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_'),
+                category.name
+                    .toLowerCase()
+                    .replaceAll(RegExp(r'[^a-z0-9]+'), '_'),
               )
           : _db.collection('categories').doc(category.id);
       await docRef.set(category.toMap(), SetOptions(merge: true));
@@ -133,7 +135,12 @@ class FirestoreService {
 
   Future<void> removeCartItem(String uid, String key) async {
     try {
-      await _db.collection('cart').doc(uid).collection('items').doc(key).delete();
+      await _db
+          .collection('cart')
+          .doc(uid)
+          .collection('items')
+          .doc(key)
+          .delete();
     } catch (e) {
       throw AppException.fromError(e);
     }
@@ -253,6 +260,60 @@ class FirestoreService {
       await _db.collection('orders').doc(orderId).update({
         'status': status,
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  /// Atomically cancels a valid order and restores purchased item quantities to product stock.
+  Future<void> cancelOrder(
+    StoreOrder order, {
+    bool byAdmin = false,
+  }) async {
+    try {
+      await _db.runTransaction((tx) async {
+        final orderRef = _db.collection('orders').doc(order.id);
+        final orderSnap = await tx.get(orderRef);
+        if (!orderSnap.exists || orderSnap.data() == null) {
+          throw const AppException('Order not found.');
+        }
+
+        final currentStatus = (orderSnap.data()!['status'] ?? '').toString();
+        final canCancel = currentStatus == 'Pending' ||
+            (byAdmin && currentStatus == 'Processing');
+        if (!canCancel) {
+          throw AppException(
+            byAdmin
+                ? 'Only Pending or Processing orders can be cancelled.'
+                : 'Only Pending orders can be cancelled.',
+          );
+        }
+
+        // Read all product snapshots before writes (Firestore transaction rule).
+        final stockRestores = <DocumentReference<Map<String, dynamic>>, int>{};
+        for (final item in order.items) {
+          final productRef = _db.collection('products').doc(item.productId);
+          final productSnap = await tx.get(productRef);
+          if (productSnap.exists && productSnap.data() != null) {
+            final currentStock =
+                (productSnap.data()!['stock'] as num? ?? 0).toInt();
+            stockRestores[productRef] = currentStock + item.quantity;
+          }
+        }
+
+        final nowIso = DateTime.now().toUtc().toIso8601String();
+        for (final entry in stockRestores.entries) {
+          tx.update(entry.key, {
+            'stock': entry.value,
+            'updatedAt': nowIso,
+          });
+        }
+
+        tx.update(orderRef, {
+          'status': 'Cancelled',
+          'updatedAt': nowIso,
+        });
       });
     } catch (e) {
       throw AppException.fromError(e);

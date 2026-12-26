@@ -1,0 +1,20 @@
+flowchart LR
+  Guest((Guest Shopper))
+  Cust((Registered Customer))
+  Admin((Store Administrator))
+  subgraph System["M3 Shoes Store System"]
+    UC1(["Browse Home, Categories & Brands"])
+    UC2(["Search, Filter, Sort & Zoom Shoes"])
+    UC3(["Register / Login / Reset Password"])
+    UC4(["Manage Cart, Wishlist & Reviews"])
+    UC5(["Checkout with Promos & COD/ABA/ACLEDA"])
+    UC6(["Track Orders, Cancel & Buy Again"])
+    UC7(["Manage Profile & Dark Mode"])
+    UC8(["Admin Login & Analytics Dashboard"])
+    UC9(["CRUD Products, Images & Categories"])
+    UC10(["Verify Bank Payments & Update Orders"])
+    UC11(["Manage Customers, Stock & Bank Settings"])
+  end
+  Guest --> UC1 & UC2 & UC3
+  Cust --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
+  Admin --> UC8 & UC9 & UC10 & UC11

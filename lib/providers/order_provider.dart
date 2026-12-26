@@ -28,8 +28,11 @@ class OrderProvider extends ChangeNotifier {
   bool loading = false;
   String? errorMessage;
 
-  OrderProvider({FirestoreService? firestoreService, bool enableFirebase = true})
-      : _firestore = enableFirebase ? (firestoreService ?? FirestoreService()) : firestoreService;
+  OrderProvider(
+      {FirestoreService? firestoreService, bool enableFirebase = true})
+      : _firestore = enableFirebase
+            ? (firestoreService ?? FirestoreService())
+            : firestoreService;
 
   double get totalRevenue => orders
       .where((o) => o.status != 'Cancelled')
@@ -121,12 +124,32 @@ class OrderProvider extends ChangeNotifier {
     return id;
   }
 
-  Future<void> cancelOrder(String orderId) async {
+  Future<StoreOrder?> cancelOrder(
+    String orderId, {
+    bool byAdmin = false,
+  }) async {
     final index = orders.indexWhere((o) => o.id == orderId);
-    if (index != -1 && orders[index].status != 'Pending') {
-      throw const AppException('Only Pending orders can be cancelled.');
+    if (index == -1) {
+      throw const AppException('Order not found.');
     }
-    await updateStatus(orderId, 'Cancelled');
+    final target = orders[index];
+    final canCancel = target.status == 'Pending' ||
+        (byAdmin && target.status == 'Processing');
+    if (!canCancel) {
+      throw AppException(
+        byAdmin
+            ? 'Only Pending or Processing orders can be cancelled.'
+            : 'Only Pending orders can be cancelled.',
+      );
+    }
+
+    if (_firestore != null) {
+      await _firestore.cancelOrder(target, byAdmin: byAdmin);
+    }
+    final cancelled = target.copyWith(status: 'Cancelled');
+    orders[index] = cancelled;
+    notifyListeners();
+    return cancelled;
   }
 
   Future<void> loadForUser(String userId) async {

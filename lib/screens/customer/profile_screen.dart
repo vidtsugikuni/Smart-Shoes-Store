@@ -128,7 +128,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const Icon(Icons.favorite, color: AppColors.error),
                       ),
                       title: Text(shoe.name),
-                      subtitle: Text('${shoe.brand} • \$${shoe.price.toStringAsFixed(2)}'),
+                      subtitle: Text(
+                          '${shoe.brand} • \$${shoe.price.toStringAsFixed(2)}'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.pop(ctx);
@@ -238,7 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       leading: const Icon(Icons.receipt_long_outlined,
                           color: AppColors.primary),
                       title: const Text('Order History'),
-                      subtitle: const Text('Track current and past shoe orders'),
+                      subtitle:
+                          const Text('Track current and past shoe orders'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: widget.onOpenOrdersTab,
                     ),
@@ -259,7 +261,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         leading: const Icon(Icons.admin_panel_settings_outlined,
                             color: AppColors.primary),
                         title: const Text('Open Admin Dashboard'),
-                        subtitle: const Text('Manage inventory, categories & orders'),
+                        subtitle:
+                            const Text('Manage inventory, categories & orders'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.go('/admin'),
                       ),
@@ -307,7 +310,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       secondary: const Icon(Icons.notifications_outlined,
                           color: AppColors.primary),
                       title: const Text('Order & Drop Notifications'),
-                      subtitle: const Text('Updates on shipping & new sneakers'),
+                      subtitle:
+                          const Text('Updates on shipping & new sneakers'),
                       value: _notificationsEnabled,
                       onChanged: (v) =>
                           setState(() => _notificationsEnabled = v),

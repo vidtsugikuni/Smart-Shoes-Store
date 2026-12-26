@@ -35,6 +35,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _promoController = TextEditingController();
   String _selectedPaymentId = PaymentMethods.cod.id;
   String? _appliedPromo;
+  bool _awaitingPaymentDialog = false;
   bool _submitting = false;
 
   @override
@@ -59,6 +60,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _placeOrder() async {
+    if (_submitting || _awaitingPaymentDialog) return;
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
     final cart = context.read<CartProvider>();
@@ -84,17 +86,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     String? paymentReference;
 
     if (method.isBankTransfer) {
-      final pendingRef =
-          '${method.shortCode}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
-      final result = await BankPaymentDialog.show(
-        context,
-        method: method,
-        amountUsd: totals.total,
-        pendingReference: pendingRef,
-      );
-      if (result == null) return;
-      paymentStatus = 'Awaiting Verification';
-      paymentReference = result.reference;
+      _awaitingPaymentDialog = true;
+      try {
+        final pendingRef =
+            '${method.shortCode}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
+        final result = await BankPaymentDialog.show(
+          context,
+          method: method,
+          amountUsd: totals.total,
+          pendingReference: pendingRef,
+        );
+        if (result == null) return;
+        paymentStatus = 'Awaiting Verification';
+        paymentReference = result.reference;
+      } finally {
+        _awaitingPaymentDialog = false;
+      }
     }
 
     if (!mounted) return;
@@ -118,7 +125,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               (i) => OrderItem(
                 productId: i.product.id,
                 name: i.product.name,
-                image: i.product.images.isNotEmpty ? i.product.images.first : '',
+                image:
+                    i.product.images.isNotEmpty ? i.product.images.first : '',
                 price: i.product.price,
                 size: i.size,
                 color: i.color,
@@ -156,7 +164,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final checkoutItems = widget.directItems ?? cart.items;
     final itemCount =
         checkoutItems.fold<int>(0, (sum, item) => sum + item.quantity);
-    final totals = CartTotals.fromItems(checkoutItems, promoCode: _appliedPromo);
+    final totals =
+        CartTotals.fromItems(checkoutItems, promoCode: _appliedPromo);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),

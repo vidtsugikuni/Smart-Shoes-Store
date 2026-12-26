@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="760" viewBox="0 0 1420 760">
+<defs>
+  <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#6C3EF4"/>
+    <stop offset="100%" stop-color="#8E5CFF"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D1B69" flood-opacity="0.10"/>
+  </filter>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6C3EF4"/></marker>
+  <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1836"/></marker>
+  <marker id="arrowS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/></marker>
+  <marker id="arrowE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+  <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+</defs>
+<rect width="1420" height="760" fill="#F8F6FF"/>
+<rect x="0" y="0" width="1420" height="82" fill="url(#hdrGrad)"/>
+<text x="36" y="38" font-family="Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">10. Bank Payment Verification Sequence Diagram</text>
+<text x="36" y="64" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" fill="#ECE6FF">Manual Admin Verification Workflow for ABA Bank and ACLEDA Bank Transfers</text>
+<text x="1384" y="46" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">M3 Shoes Store • NGY David</text>
+<line x1="90.0" y1="168" x2="90.0" y2="708" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="-4.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="-4.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="90.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Customer</text>
+<text x="90.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">ABA / ACLEDA Payer</text>
+<rect x="18.0" y="708" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="90.0" y="728" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Customer</text>
+<line x1="400.0" y1="168" x2="400.0" y2="708" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="306.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="306.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="400.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Cloud Firestore</text>
+<text x="400.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">orders &amp; products</text>
+<rect x="328.0" y="708" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="400.0" y="728" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Cloud Firestore</text>
+<line x1="710.0" y1="168" x2="710.0" y2="708" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="616.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="616.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="710.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Admin Dashboard</text>
+<text x="710.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">Alerts &amp; Orders UI</text>
+<rect x="638.0" y="708" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="710.0" y="728" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Admin Dashboard</text>
+<line x1="1020.0" y1="168" x2="1020.0" y2="708" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="926.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="926.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="1020.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Administrator</text>
+<text x="1020.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">role == &#x27;admin&#x27;</text>
+<rect x="948.0" y="708" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="1020.0" y="728" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Administrator</text>
+<line x1="1330.0" y1="168" x2="1330.0" y2="708" stroke="#C8B8FA" stroke-width="2.5" stroke-dasharray="7,6"/>
+<rect x="1236.0" y="112" width="188" height="56" rx="12" fill="#FFFFFF" stroke="#6C3EF4" stroke-width="2.2" filter="url(#cardShadow)"/>
+<rect x="1236.0" y="112" width="188" height="10" rx="5" fill="#6C3EF4"/>
+<text x="1330.0" y="143" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1F1836">Bank Statement</text>
+<text x="1330.0" y="160" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" fill="#5E5675">ABA / ACLEDA Portal</text>
+<rect x="1258.0" y="708" width="144" height="30" rx="8" fill="#EFEAFF" stroke="#C8B8FA" stroke-width="1.5"/>
+<text x="1330.0" y="728" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">Bank Statement</text>
+<line x1="90.0" y1="204.0" x2="400.0" y2="204.0" stroke="#D97706" stroke-width="2.2" marker-end="url(#arrowW)"/>
+<rect x="99.0" y="182.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="245.0" y="196.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">1. Create order (status: Pending, paymentStatus: Awaiting Verification)</text>
+<line x1="710.0" y1="252.0" x2="400.0" y2="252.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="409.0" y="230.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="555.0" y="244.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">2. OrderProvider.loadAll() fetches latest orders</text>
+<line x1="400.0" y1="300.0" x2="710.0" y2="300.0" stroke="#D97706" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowW)"/>
+<rect x="409.0" y="278.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="555.0" y="292.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">3. pendingPaymentVerificationCount &gt; 0 triggers alert banner</text>
+<line x1="1020.0" y1="348.0" x2="710.0" y2="348.0" stroke="#6C3EF4" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="719.0" y="326.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="865.0" y="340.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">4. Click &#x27;Review Payments&#x27; &amp; inspect Order ID + paymentReference</text>
+<line x1="1020.0" y1="396.0" x2="1330.0" y2="396.0" stroke="#1F1836" stroke-width="2.2" marker-end="url(#arrowP)"/>
+<rect x="1029.0" y="374.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="1175.0" y="388.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">5. Verify incoming amount &amp; transfer reference externally</text>
+<line x1="1330.0" y1="444.0" x2="1020.0" y2="444.0" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowS)"/>
+<rect x="1029.0" y="422.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="1175.0" y="436.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">6. Confirm funds received (or report mismatch)</text>
+<line x1="1020.0" y1="492.0" x2="710.0" y2="492.0" stroke="#16A34A" stroke-width="2.2" marker-end="url(#arrowS)"/>
+<rect x="719.0" y="470.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="865.0" y="484.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">7. [Confirmed] Set Payment = &#x27;Paid&#x27; &amp; Order Status = &#x27;Processing&#x27;</text>
+<line x1="710.0" y1="540.0" x2="400.0" y2="540.0" stroke="#16A34A" stroke-width="2.2" marker-end="url(#arrowS)"/>
+<rect x="409.0" y="518.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="555.0" y="532.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">8. updatePaymentStatus(&#x27;Paid&#x27;) &amp; updateOrderStatus(&#x27;Processing&#x27;)</text>
+<line x1="1020.0" y1="588.0" x2="710.0" y2="588.0" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowE)"/>
+<rect x="719.0" y="566.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="865.0" y="580.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">9. [Unverified/Invalid] Cancel order -&gt; Atomic stock restoration</text>
+<line x1="400.0" y1="636.0" x2="90.0" y2="636.0" stroke="#6C3EF4" stroke-width="2.2" stroke-dasharray="6,5" marker-end="url(#arrowP)"/>
+<rect x="99.0" y="614.0" width="292.0" height="20" rx="6" fill="#FFFFFF" fill-opacity="0.95"/>
+<text x="245.0" y="628.0" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1F1836">10. Customer views updated &#x27;Paid&#x27; badge &amp; fulfillment timeline</text>
+</svg>

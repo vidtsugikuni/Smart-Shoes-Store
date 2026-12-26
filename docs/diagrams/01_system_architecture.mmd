@@ -1,0 +1,32 @@
+flowchart LR
+  subgraph Client["Client Applications (Flutter 3.x / Material 3)"]
+    Cust["Customer Mobile & Web App\n(Android, iOS, Web)"]
+    Admin["Admin Web Dashboard\n(#/admin-login)"]
+  end
+  subgraph Routing["Navigation & Guards"]
+    Router["GoRouter (AppRouter)\nCustomer & Admin Role Guards"]
+  end
+  subgraph State["Provider State Management"]
+    Providers["AuthProvider | ProductProvider | CategoryProvider\nCartProvider | OrderProvider | ThemeProvider"]
+  end
+  subgraph Services["Service Layer"]
+    AuthSvc["AuthService"]
+    FSSvc["FirestoreService"]
+    StorSvc["StorageService"]
+    SeedSvc["SeedService"]
+  end
+  subgraph Firebase["Firebase Cloud Infrastructure (smart-shoe-store-92523)"]
+    FBAuth["Firebase Authentication"]
+    FBFS["Cloud Firestore\n(Rules + Atomic Transactions)"]
+    FBStor["Firebase Storage\n(products/, categories/, users/)"]
+    FBHost["Firebase Hosting\n(smart-shoe-store-92523.web.app)"]
+  end
+  Cust --> Router
+  Admin --> Router
+  Router --> Providers
+  Providers --> AuthSvc --> FBAuth
+  Providers --> FSSvc --> FBFS
+  Providers --> StorSvc --> FBStor
+  Providers --> SeedSvc --> FBFS
+  FBHost -. serves .-> Cust
+  FBHost -. serves .-> Admin

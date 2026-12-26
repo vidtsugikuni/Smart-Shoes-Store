@@ -61,10 +61,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
     if (confirmed == true && mounted) {
       try {
-        await context.read<OrderProvider>().cancelOrder(order.id);
+        final cancelled =
+            await context.read<OrderProvider>().cancelOrder(order.id);
+        if (cancelled != null && mounted) {
+          context.read<ProductProvider>().incrementLocalStock(cancelled.items);
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Order #${order.id} cancelled.')),
+            SnackBar(
+              content: Text('Order #${order.id} cancelled and stock restored.'),
+            ),
           );
         }
       } catch (e) {
@@ -411,7 +417,8 @@ class _OrderProgressTimeline extends StatelessWidget {
             return Expanded(
               child: Container(
                 height: 3,
-                color: lineDone ? AppColors.primary : AppColors.outline(context),
+                color:
+                    lineDone ? AppColors.primary : AppColors.outline(context),
               ),
             );
           }

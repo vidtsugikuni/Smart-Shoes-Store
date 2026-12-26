@@ -281,9 +281,8 @@ class _ProductListingScreenState extends State<ProductListingScreen> {
                       label: Text(
                         '${cat.icon} ${cat.name}',
                         style: TextStyle(
-                          color: selected
-                              ? Colors.white
-                              : AppColors.ink(context),
+                          color:
+                              selected ? Colors.white : AppColors.ink(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -306,8 +305,8 @@ class _ProductListingScreenState extends State<ProductListingScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: productProvider.brands.map((brand) {
-                  final selected =
-                      productProvider.brand.toLowerCase() == brand.toLowerCase();
+                  final selected = productProvider.brand.toLowerCase() ==
+                      brand.toLowerCase();
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
@@ -316,9 +315,8 @@ class _ProductListingScreenState extends State<ProductListingScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: selected
-                              ? Colors.white
-                              : AppColors.ink(context),
+                          color:
+                              selected ? Colors.white : AppColors.ink(context),
                         ),
                       ),
                       selected: selected,

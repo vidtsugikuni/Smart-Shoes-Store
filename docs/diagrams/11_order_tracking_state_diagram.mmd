@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> Pending : Checkout Transaction (Stock Decremented)
+  Pending --> Processing : Admin Accepts / Verifies Payment
+  Processing --> Shipping : Admin Dispatches Parcel
+  Shipping --> Delivered : Parcel Received
+  Pending --> Cancelled : Customer or Admin Cancels (Stock Restored)
+  Processing --> Cancelled : Admin Cancels (Stock Restored)
+  Delivered --> [*]
+  Cancelled --> [*]

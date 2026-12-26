@@ -76,7 +76,8 @@ class CategoriesScreen extends StatelessWidget {
                                     width: 62,
                                     height: 62,
                                     decoration: BoxDecoration(
-                                      gradient: AppColors.softBgGradient(context),
+                                      gradient:
+                                          AppColors.softBgGradient(context),
                                       borderRadius: BorderRadius.circular(18),
                                       border: Border.all(
                                         color: AppColors.outline(context),
