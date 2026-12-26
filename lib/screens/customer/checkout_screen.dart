@@ -166,6 +166,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         checkoutItems.fold<int>(0, (sum, item) => sum + item.quantity);
     final totals =
         CartTotals.fromItems(checkoutItems, promoCode: _appliedPromo);
+    final selectedMethod = paymentSettings.resolve(
+      PaymentMethods.byId(_selectedPaymentId),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
@@ -268,6 +271,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                             ),
                           ),
+                          if (selectedMethod.isBankTransfer) ...[
+                            const SizedBox(height: 2),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: selectedMethod.primaryColor
+                                    .withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: selectedMethod.primaryColor
+                                      .withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.qr_code_scanner_rounded,
+                                    size: 18,
+                                    color: selectedMethod.primaryColor,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'A scannable ${selectedMethod.shortCode} KHQR code (USD & KHR) for ${selectedMethod.accountName} (${selectedMethod.accountNumber}) will open next. Orders remain Awaiting Verification until confirmed.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 1.35,
+                                        color: AppColors.ink(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -415,6 +454,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             bold: true,
                             valueColor: AppColors.primary,
                           ),
+                          if (selectedMethod.isBankTransfer)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  'KHQR Equivalent: ≈ ${PaymentMethods.formatKhr(totals.total)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: selectedMethod.primaryColor,
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -485,12 +539,41 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    option.title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink(context),
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          option.title,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink(context),
+                          ),
+                        ),
+                      ),
+                      if (option.badgeLabel.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: option.primaryColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            option.badgeLabel,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: option.primaryColor,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   Text(
                     option.subtitle,

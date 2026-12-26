@@ -703,7 +703,12 @@ void main() {
 
       expect(find.text('KHQR'), findsOneWidget);
       expect(find.text(PaymentMethods.acleda.accountNumber), findsOneWidget);
-      expect(find.textContaining('៛'), findsOneWidget);
+      expect(find.textContaining('៛'), findsWidgets);
+
+      // Verify live USD <-> KHR switcher inside BankPaymentDialog
+      await tester.tap(find.text('KHR (៛)'));
+      await tester.pumpAndSettle();
+      expect(find.text('KHR'), findsOneWidget);
 
       await tester.ensureVisible(find.text('I Have Completed Payment'));
       await tester.tap(find.text('I Have Completed Payment'));
@@ -1158,6 +1163,75 @@ void main() {
         entityId: 'shoe-1',
       );
       expect(deletedPublicIds, ['m3_shoes_store/products/shoe-1/abc123']);
+    });
+
+    test('PaymentMethods builds valid USD and KHR KHQR payloads and formatting',
+        () {
+      expect(PaymentMethods.toKhrAmount(100.0), 410000);
+      expect(PaymentMethods.formatKhr(100.0), '410,000 ៛');
+
+      final usdPayload = PaymentMethods.buildKhqrPayload(
+        method: PaymentMethods.aba,
+        amountUsd: 125.50,
+        reference: 'ABA-123456',
+        currency: KhqrCurrency.usd,
+      );
+      expect(usdPayload, contains('5303840'));
+      expect(usdPayload, contains('5406125.50'));
+      expect(usdPayload, contains('ABA-123456'));
+
+      final khrPayload = PaymentMethods.buildKhqrPayload(
+        method: PaymentMethods.acleda,
+        amountUsd: 100.0,
+        reference: 'ACLEDA-654321',
+        currency: KhqrCurrency.khr,
+      );
+      expect(khrPayload, contains('5303116'));
+      expect(khrPayload, contains('5406410000'));
+      expect(khrPayload, contains('ACLEDA-654321'));
+    });
+
+    testWidgets(
+        'BankPaymentDialog switches USD/KHR currency and AdminOrdersScreen verifies payment in one tap',
+        (tester) async {
+      final products = ProductProvider(enableFirebase: false)
+        ..loadDemoProducts();
+      final orders = OrderProvider(enableFirebase: false)
+        ..orders = [
+          StoreOrder(
+            id: 'SSS-PAY99',
+            userId: 'c1',
+            customerName: 'Dara Sok',
+            phone: '012-999-888',
+            address: 'Phnom Penh',
+            items: const [],
+            subtotal: 100.0,
+            deliveryFee: 0,
+            discount: 0,
+            total: 100.0,
+            status: 'Pending',
+            paymentMethod: PaymentMethods.aba.title,
+            paymentStatus: 'Awaiting Verification',
+            paymentReference: 'ABA-998877',
+            createdAt: DateTime.now(),
+          ),
+        ];
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          const AdminOrdersScreen(),
+          products: products,
+          orders: orders,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verify & Mark Paid'), findsOneWidget);
+      await tester.tap(find.text('Verify & Mark Paid'));
+      await tester.pumpAndSettle();
+
+      expect(orders.orders.first.paymentStatus, 'Paid');
+      expect(orders.orders.first.status, 'Processing');
     });
   });
 }

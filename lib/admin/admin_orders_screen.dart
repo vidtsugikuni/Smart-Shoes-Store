@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
@@ -19,21 +20,29 @@ class AdminOrdersScreen extends StatefulWidget {
 
 class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   String _statusFilter = 'All';
+  String _paymentFilter = 'All';
   String _search = '';
 
   @override
   Widget build(BuildContext context) {
     final orderProvider = context.watch<OrderProvider>();
     final statuses = ['All', ...AppConstants.orderStatuses];
+    final paymentFilters = ['All', ...PaymentMethods.paymentStatuses];
+    final awaitingCount = orderProvider.orders
+        .where((o) => o.paymentStatus == 'Awaiting Verification')
+        .length;
 
     final filtered = orderProvider.orders.where((o) {
       final matchesStatus = _statusFilter == 'All' || o.status == _statusFilter;
+      final matchesPayment =
+          _paymentFilter == 'All' || o.paymentStatus == _paymentFilter;
       final q = _search.trim().toLowerCase();
       final matchesSearch = q.isEmpty ||
           o.id.toLowerCase().contains(q) ||
           o.customerName.toLowerCase().contains(q) ||
-          o.phone.toLowerCase().contains(q);
-      return matchesStatus && matchesSearch;
+          o.phone.toLowerCase().contains(q) ||
+          (o.paymentReference ?? '').toLowerCase().contains(q);
+      return matchesStatus && matchesPayment && matchesSearch;
     }).toList();
 
     return Scaffold(
@@ -74,7 +83,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             TextField(
               onChanged: (v) => setState(() => _search = v),
               decoration: const InputDecoration(
-                hintText: 'Search by Order ID, customer name, or phone...',
+                hintText:
+                    'Search by Order ID, customer name, phone, or payment ref...',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -99,6 +109,37 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                     selected: selected,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _statusFilter = s),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: paymentFilters.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final p = paymentFilters[i];
+                  final selected = p == _paymentFilter;
+                  final label = p == 'All'
+                      ? 'All Payments'
+                      : (p == 'Awaiting Verification' && awaitingCount > 0
+                          ? '$p ($awaitingCount)'
+                          : p);
+                  return FilterChip(
+                    label: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: selected ? Colors.white : AppColors.ink(context),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _paymentFilter = p),
                   );
                 },
               ),
@@ -200,11 +241,84 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                         StatusBadge(status: o.paymentStatus),
                                         if (o.paymentReference != null &&
                                             o.paymentReference!.isNotEmpty)
-                                          Text(
-                                            'Ref: ${o.paymentReference}',
-                                            style: const TextStyle(
-                                              color: AppColors.textSecondary,
-                                              fontSize: 12,
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                'Ref: ${o.paymentReference}',
+                                                style: const TextStyle(
+                                                  color:
+                                                      AppColors.textSecondary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              InkWell(
+                                                onTap: () async {
+                                                  await Clipboard.setData(
+                                                    ClipboardData(
+                                                      text: o.paymentReference!,
+                                                    ),
+                                                  );
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Copied ref: ${o.paymentReference}',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                },
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.all(3),
+                                                  child: Icon(
+                                                    Icons.copy_rounded,
+                                                    size: 14,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        if (o.paymentStatus ==
+                                            'Awaiting Verification')
+                                          FilledButton.tonalIcon(
+                                            onPressed: () async {
+                                              await orderProvider
+                                                  .updatePaymentStatus(
+                                                o.id,
+                                                'Paid',
+                                              );
+                                              if (o.status == 'Pending') {
+                                                await orderProvider
+                                                    .updateStatus(
+                                                  o.id,
+                                                  'Processing',
+                                                );
+                                              }
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(context)
+                                                    .showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      'Order #${o.id} verified as Paid.',
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                            icon: const Icon(
+                                              Icons.verified_rounded,
+                                              size: 16,
+                                            ),
+                                            label: const Text(
+                                              'Verify & Mark Paid',
                                             ),
                                           ),
                                       ],
