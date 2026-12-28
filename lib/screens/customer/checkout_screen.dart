@@ -7,17 +7,22 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/payment_methods.dart';
 import '../../core/widgets/gradient_button.dart';
 import '../../models/cart_item.dart';
+import '../../models/delivery_address.dart';
+import '../../models/delivery_zone.dart';
 import '../../models/store_order.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/delivery_provider.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
 import '../../widgets/bank_payment_sheet.dart';
+import 'addresses_screen.dart';
 import 'order_success_screen.dart';
 
-/// Checkout Screen with shipping form, Cash On Delivery / ABA / ACLEDA payment options, and order placement.
+/// Checkout Screen with saved Cambodia addresses, configurable delivery zones,
+/// Cash On Delivery / ABA KHQR / ACLEDA KHQR payment options, and order placement.
 class CheckoutScreen extends StatefulWidget {
   final List<CartItem>? directItems;
 
@@ -32,8 +37,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _addressController;
+  final TextEditingController _notesController = TextEditingController();
   final TextEditingController _promoController = TextEditingController();
+
   String _selectedPaymentId = PaymentMethods.cod.id;
+  String _selectedZoneId = 'phnom_penh';
+  double? _deliveryLatitude;
+  double? _deliveryLongitude;
   String? _appliedPromo;
   bool _awaitingPaymentDialog = false;
   bool _submitting = false;
@@ -45,9 +55,55 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _nameController = TextEditingController(text: user?.name ?? '');
     _phoneController = TextEditingController(text: user?.phone ?? '');
     _addressController = TextEditingController(text: user?.address ?? '');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<OrderProvider>().loadPaymentSettings();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialData());
+  }
+
+  Future<void> _loadInitialData() async {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    final orderProvider = context.read<OrderProvider>();
+    DeliveryProvider? delivery;
+    try {
+      delivery = context.read<DeliveryProvider>();
+    } catch (_) {
+      delivery = null;
+    }
+
+    await orderProvider.loadPaymentSettings();
+    if (delivery != null) {
+      await delivery.loadZones();
+      final uid = auth.profile?.id ?? auth.user?.uid;
+      if (uid != null) {
+        await delivery.loadAddresses(uid);
+        final def = delivery.defaultAddress;
+        if (def != null && mounted) {
+          _applyAddress(def);
+        }
+      }
+    }
+  }
+
+  void _applyAddress(DeliveryAddress address) {
+    setState(() {
+      _nameController.text = address.fullName;
+      _phoneController.text = address.phone;
+      _addressController.text = address.formattedAddress;
+      _notesController.text = address.instructions;
+      _selectedZoneId = address.zoneId;
+      _deliveryLatitude = address.latitude;
+      _deliveryLongitude = address.longitude;
     });
+  }
+
+  Future<void> _pickSavedAddress() async {
+    final chosen = await Navigator.of(context).push<DeliveryAddress>(
+      MaterialPageRoute(
+        builder: (_) => const AddressesScreen(selectMode: true),
+      ),
+    );
+    if (chosen != null && mounted) {
+      _applyAddress(chosen);
+    }
   }
 
   @override
@@ -55,8 +111,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
+    _notesController.dispose();
     _promoController.dispose();
     super.dispose();
+  }
+
+  DeliveryZone _resolveSelectedZone(DeliveryProvider? delivery) {
+    final zones = (delivery?.zones.isNotEmpty ?? false)
+        ? delivery!.zones
+        : DeliveryZone.defaults;
+    final match = zones.where((z) => z.id == _selectedZoneId).toList();
+    return match.isNotEmpty ? match.first : zones.first;
   }
 
   Future<void> _placeOrder() async {
@@ -66,6 +131,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cart = context.read<CartProvider>();
     final orderProvider = context.read<OrderProvider>();
     final productProvider = context.read<ProductProvider>();
+    DeliveryProvider? delivery;
+    try {
+      delivery = context.read<DeliveryProvider>();
+    } catch (_) {
+      delivery = null;
+    }
 
     final uid = auth.profile?.id ?? auth.user?.uid;
     if (uid == null) {
@@ -77,10 +148,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
 
     final itemsToBuy = widget.directItems ?? cart.items;
+    final zone = _resolveSelectedZone(delivery);
     final method = orderProvider.paymentSettings.resolve(
       PaymentMethods.byId(_selectedPaymentId),
     );
-    final totals = CartTotals.fromItems(itemsToBuy, promoCode: _appliedPromo);
+
+    // Prefer trusted backend quote validation when online & configured.
+    double effectiveFee = zone.fee;
+    double effectiveThreshold = zone.freeShippingThreshold;
+    if (delivery != null) {
+      final quote = await delivery.fetchTrustedOrderQuote(
+        items: itemsToBuy
+            .map((i) => {'productId': i.product.id, 'quantity': i.quantity})
+            .toList(),
+        zoneId: zone.id,
+        promoCode: _appliedPromo,
+      );
+      if (quote != null) {
+        effectiveFee = quote.deliveryFee;
+        if (quote.deliveryFee == 0) {
+          effectiveThreshold = 0;
+        }
+      }
+    }
+
+    final totals = CartTotals.fromItems(
+      itemsToBuy,
+      promoCode: _appliedPromo,
+      deliveryFeeOverride: effectiveFee,
+      freeShippingThreshold: effectiveThreshold,
+    );
 
     var paymentStatus = 'Unpaid';
     String? paymentReference;
@@ -90,6 +187,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       try {
         final pendingRef =
             '${method.shortCode}-${const Uuid().v4().substring(0, 6).toUpperCase()}';
+        if (!mounted) return;
         final result = await BankPaymentDialog.show(
           context,
           method: method,
@@ -118,6 +216,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         paymentStatus: paymentStatus,
         paymentReference: paymentReference,
         promoCode: _appliedPromo,
+        deliveryZoneId: zone.id,
+        deliveryFeeOverride: effectiveFee,
+        freeShippingThreshold: effectiveThreshold,
+        deliveryLatitude: _deliveryLatitude,
+        deliveryLongitude: _deliveryLongitude,
+        deliveryNotes: _notesController.text,
       );
       productProvider.decrementLocalStock(
         itemsToBuy
@@ -161,11 +265,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
     final paymentSettings = context.watch<OrderProvider>().paymentSettings;
+    DeliveryProvider? delivery;
+    try {
+      delivery = context.watch<DeliveryProvider>();
+    } catch (_) {
+      delivery = null;
+    }
+
+    final zones = (delivery?.zones.isNotEmpty ?? false)
+        ? delivery!.zones.where((z) => z.active).toList()
+        : DeliveryZone.defaults;
+    final activeZones = zones.isNotEmpty ? zones : DeliveryZone.defaults;
+    final selectedZone = _resolveSelectedZone(delivery);
+
     final checkoutItems = widget.directItems ?? cart.items;
     final itemCount =
         checkoutItems.fold<int>(0, (sum, item) => sum + item.quantity);
-    final totals =
-        CartTotals.fromItems(checkoutItems, promoCode: _appliedPromo);
+    final totals = CartTotals.fromItems(
+      checkoutItems,
+      promoCode: _appliedPromo,
+      deliveryFeeOverride: selectedZone.fee,
+      freeShippingThreshold: selectedZone.freeShippingThreshold,
+    );
     final selectedMethod = paymentSettings.resolve(
       PaymentMethods.byId(_selectedPaymentId),
     );
@@ -188,21 +309,55 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.local_shipping_outlined,
+                              const Icon(Icons.local_shipping_outlined,
                                   color: AppColors.primary),
-                              SizedBox(width: 8),
-                              Text(
-                                'Shipping Details',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'Shipping Details',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
+                              if (delivery != null)
+                                TextButton.icon(
+                                  onPressed: _pickSavedAddress,
+                                  icon: const Icon(
+                                    Icons.bookmark_border_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Saved Addresses'),
+                                ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          if (_deliveryLatitude != null &&
+                              _deliveryLongitude != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.gps_fixed_rounded,
+                                    size: 14,
+                                    color: AppColors.success,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Map pin attached (${_deliveryLatitude!.toStringAsFixed(4)}, ${_deliveryLongitude!.toStringAsFixed(4)})',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.success,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 14),
                           TextFormField(
                             controller: _nameController,
                             textCapitalization: TextCapitalization.words,
@@ -235,6 +390,54 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               labelText: 'Delivery Address',
                               alignLabelWithHint: true,
                               prefixIcon: Icon(Icons.location_on_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _notesController,
+                            decoration: const InputDecoration(
+                              labelText: 'Delivery Instructions (Optional)',
+                              prefixIcon: Icon(Icons.notes_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Delivery Zone',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: activeZones.map((zone) {
+                              final selected = zone.id == selectedZone.id;
+                              return ChoiceChip(
+                                label: Text(
+                                  '${zone.name} (${Formatters.currency(zone.fee)})',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: selected
+                                        ? Colors.white
+                                        : AppColors.ink(context),
+                                  ),
+                                ),
+                                selected: selected,
+                                showCheckmark: false,
+                                onSelected: (_) =>
+                                    setState(() => _selectedZoneId = zone.id),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Free delivery on orders \$${selectedZone.freeShippingThreshold.toStringAsFixed(0)}+ or with code FREESHIP.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.muted(context),
                             ),
                           ),
                         ],
@@ -434,7 +637,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             Formatters.currency(totals.subtotal),
                           ),
                           _summaryRow(
-                            'Delivery Fee',
+                            'Delivery Fee (${selectedZone.name})',
                             totals.deliveryFee == 0
                                 ? 'FREE'
                                 : Formatters.currency(totals.deliveryFee),

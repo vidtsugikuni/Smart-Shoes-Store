@@ -1,7 +1,14 @@
 import http from 'node:http';
+import {
+  calculateTrustedOrderQuote,
+  handleGenerateDeliveryOtp,
+  handleVerifyDeliveryOtp,
+} from './lib/delivery_core.js';
+import { createFirestoreDeliveryStore } from './lib/delivery_firestore.js';
 import { verifyFirebaseUser } from './lib/firebase_verify.js';
 import {
   applyCorsHeaders,
+  extractBearerToken,
   handleDeleteRequest,
   handleSignRequest,
 } from './lib/signer_core.js';
@@ -88,6 +95,54 @@ const server = http.createServer(async (req, res) => {
         body,
         verifyUser: verifyFirebaseUser,
       });
+    } else if (urlPath === '/api/delivery-otp') {
+      const token = extractBearerToken(req.headers);
+      if (!token) {
+        result = { status: 401, body: { error: 'Missing Authorization Bearer token.' } };
+      } else {
+        const action = String(body?.action || '').trim().toLowerCase();
+        if (action !== 'generate' && action !== 'verify') {
+          result = { status: 400, body: { error: 'Invalid action. Use "generate" or "verify".' } };
+        } else {
+          const store = createFirestoreDeliveryStore();
+          result =
+            action === 'generate'
+              ? await handleGenerateDeliveryOtp({
+                  headers: req.headers,
+                  body,
+                  verifyUser: verifyFirebaseUser,
+                  store,
+                })
+              : await handleVerifyDeliveryOtp({
+                  headers: req.headers,
+                  body,
+                  verifyUser: verifyFirebaseUser,
+                  store,
+                });
+        }
+      }
+    } else if (urlPath === '/api/order-quote') {
+      const token = extractBearerToken(req.headers);
+      if (!token) {
+        result = { status: 401, body: { error: 'Authentication required.' } };
+      } else {
+        await verifyFirebaseUser(token);
+        const store = createFirestoreDeliveryStore();
+        const { resolvedItems, zoneId, zoneName, zoneFee, freeThreshold } =
+          await store.resolveQuoteInputs(body?.items, body?.zoneId);
+        const q = calculateTrustedOrderQuote({
+          items: resolvedItems,
+          zoneFee,
+          freeShippingThreshold: freeThreshold,
+          promoCode: body?.promoCode,
+        });
+        result = q.ok
+          ? {
+              status: 200,
+              body: { ...q.quote, zoneId, zoneName, freeShippingThreshold: freeThreshold },
+            }
+          : { status: q.status, body: { error: q.error } };
+      }
     } else {
       result = { status: 404, body: { error: 'Not found.' } };
     }

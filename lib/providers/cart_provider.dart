@@ -28,13 +28,20 @@ class CartTotals {
     'SMART20': '\$20 off orders \$100+',
   };
 
-  factory CartTotals.fromItems(List<CartItem> items, {String? promoCode}) {
+  factory CartTotals.fromItems(
+    List<CartItem> items, {
+    String? promoCode,
+    double? deliveryFeeOverride,
+    double? freeShippingThreshold,
+  }) {
     final subtotal = items.fold<double>(0.0, (sum, item) => sum + item.total);
+    final freeThreshold =
+        freeShippingThreshold ?? AppConstants.freeShippingThreshold;
+    final baseDeliveryFee =
+        deliveryFeeOverride ?? AppConstants.standardDeliveryFee;
     var deliveryFee = items.isEmpty
         ? 0.0
-        : (subtotal >= AppConstants.freeShippingThreshold
-            ? 0.0
-            : AppConstants.standardDeliveryFee);
+        : (subtotal >= freeThreshold ? 0.0 : baseDeliveryFee);
     var discount = subtotal >= AppConstants.discountThreshold
         ? double.parse(
             (subtotal * AppConstants.discountRate).toStringAsFixed(2),

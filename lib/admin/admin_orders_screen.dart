@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
+import '../core/constants/delivery_constants.dart';
 import '../core/constants/payment_methods.dart';
 import '../core/widgets/empty_state.dart';
 import '../providers/order_provider.dart';
@@ -26,7 +27,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final orderProvider = context.watch<OrderProvider>();
-    final statuses = ['All', ...AppConstants.orderStatuses];
+    final allSelectableStatuses = {
+      ...DeliveryConstants.allStatuses,
+      ...AppConstants.orderStatuses,
+    }.toList();
+    final statuses = ['All', ...allSelectableStatuses];
     final paymentFilters = ['All', ...PaymentMethods.paymentStatuses];
     final awaitingCount = orderProvider.orders
         .where((o) => o.paymentStatus == 'Awaiting Verification')
@@ -366,13 +371,13 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                             ),
                                             const SizedBox(width: 10),
                                             DropdownButton<String>(
-                                              value: AppConstants.orderStatuses
+                                              value: allSelectableStatuses
                                                       .contains(o.status)
                                                   ? o.status
                                                   : 'Pending',
                                               borderRadius:
                                                   BorderRadius.circular(12),
-                                              items: AppConstants.orderStatuses
+                                              items: allSelectableStatuses
                                                   .map(
                                                     (s) => DropdownMenuItem(
                                                       value: s,
@@ -387,9 +392,12 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                                 }
                                                 try {
                                                   if (next == 'Cancelled' &&
-                                                      (o.status == 'Pending' ||
-                                                          o.status ==
-                                                              'Processing')) {
+                                                      DeliveryConstants
+                                                          .canTransition(
+                                                        fromStatus: o.status,
+                                                        toStatus: 'Cancelled',
+                                                        role: 'admin',
+                                                      )) {
                                                     final cancelled =
                                                         await orderProvider
                                                             .cancelOrder(

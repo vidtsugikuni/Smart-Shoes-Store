@@ -1,3 +1,5 @@
+import 'delivery_constants.dart';
+
 /// Global application constants, order statuses, and presets.
 class AppConstants {
   AppConstants._();
@@ -12,6 +14,8 @@ class AppConstants {
     'Delivered',
     'Cancelled',
   ];
+
+  static const List<String> deliveryStatuses = DeliveryConstants.allStatuses;
 
   static const List<String> defaultSizes = [
     '37',

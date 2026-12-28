@@ -2,16 +2,24 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import '../admin/admin_login_screen.dart';
 import '../admin/admin_shell.dart';
+import '../driver/driver_dashboard_screen.dart';
 import '../providers/auth_provider.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/customer/addresses_screen.dart';
 import '../screens/customer/customer_shell.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/splash/splash_screen.dart';
 
-/// Declarative GoRouter configuration with customer and admin role guards.
+/// Declarative GoRouter configuration with Customer, Driver, and Admin role guards.
 class AppRouter {
   AppRouter._();
+
+  static String _homeForRole(AuthProvider authProvider) {
+    if (authProvider.isAdmin) return '/admin';
+    if (authProvider.isDriver) return '/driver';
+    return '/home';
+  }
 
   static GoRouter create(AuthProvider authProvider) {
     return GoRouter(
@@ -36,12 +44,19 @@ class AppRouter {
           if (!authProvider.isAuthenticated) {
             return '/splash';
           }
-          return authProvider.isAdmin ? '/admin' : '/home';
+          return _homeForRole(authProvider);
         }
 
         if (location == '/admin') {
           if (!authProvider.isAuthenticated || !authProvider.isAdmin) {
             return '/admin-login';
+          }
+          return null;
+        }
+
+        if (location == '/driver') {
+          if (!authProvider.isAuthenticated || !authProvider.isDriver) {
+            return '/login';
           }
           return null;
         }
@@ -54,7 +69,7 @@ class AppRouter {
             (location == '/login' ||
                 location == '/register' ||
                 location == '/onboarding')) {
-          return authProvider.isAdmin ? '/admin' : '/home';
+          return _homeForRole(authProvider);
         }
 
         if (authProvider.isAuthenticated &&
@@ -95,6 +110,14 @@ class AppRouter {
             };
             return CustomerShell(initialTab: initialTab);
           },
+        ),
+        GoRoute(
+          path: '/addresses',
+          builder: (_, __) => const AddressesScreen(),
+        ),
+        GoRoute(
+          path: '/driver',
+          builder: (_, __) => const DriverDashboardScreen(),
         ),
         GoRoute(
           path: '/admin-login',

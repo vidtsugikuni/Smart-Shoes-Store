@@ -11,6 +11,7 @@ import '../../providers/theme_provider.dart';
 import '../../services/seed_service.dart';
 import '../../services/storage_service.dart';
 import '../../widgets/shoe_image.dart';
+import 'addresses_screen.dart';
 import 'product_detail_screen.dart';
 
 /// Customer Profile Screen with User Info, Order History link, Favorites, Settings, and Logout.
@@ -511,6 +512,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const Divider(height: 1),
                     ListTile(
+                      leading: const Icon(Icons.location_on_outlined,
+                          color: AppColors.primary),
+                      title: const Text('Delivery Addresses'),
+                      subtitle: const Text(
+                        'Manage Cambodia delivery locations & map pins',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AddressesScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
                       leading: const Icon(Icons.favorite_border_rounded,
                           color: AppColors.primary),
                       title: const Text('Saved Favorites'),
@@ -520,6 +536,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _showFavoritesSheet,
                     ),
+                    if (auth.isDriver) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.delivery_dining_rounded,
+                            color: AppColors.primary),
+                        title: const Text('Open Driver Dashboard'),
+                        subtitle: const Text(
+                          'View assigned deliveries, live GPS & COD',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.go('/driver'),
+                      ),
+                    ],
                     if (auth.isAdmin) ...[
                       const Divider(height: 1),
                       ListTile(

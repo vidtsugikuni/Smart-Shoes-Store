@@ -9,14 +9,28 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function userRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : '';
+    }
+
     function isAdmin() {
-      return signedIn() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return signedIn() && userRole() == 'admin';
+    }
+
+    function isDriver() {
+      return signedIn() && userRole() == 'driver';
+    }
+
+    function validDriverStatusTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'Driver Assigned' && nextStatus in ['Picked Up', 'Delivery Failed']) ||
+        (prevStatus == 'Picked Up' && nextStatus in ['Out for Delivery', 'Delivery Failed']) ||
+        (prevStatus in ['Out for Delivery', 'Shipping'] && nextStatus == 'Delivery Failed');
     }
 
     // Users collection: self-registration forces role == 'customer' and totalOrders == 0.
-    // Customers cannot elevate their role or alter another user's private profile.
+    // Customers cannot elevate themselves to 'driver' or 'admin'.
     match /users/{uid} {
       allow create: if isOwner(uid) &&
         request.resource.data.role == 'customer' &&
@@ -31,6 +45,11 @@ service cloud.firestore {
             (request.resource.data.totalOrders is int &&
               request.resource.data.totalOrders == resource.data.totalOrders + 1)));
       allow delete: if isAdmin();
+
+      // Saved customer delivery addresses: private to owner or admin.
+      match /addresses/{addressId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
     }
 
     // Categories collection: public read, admin write.
@@ -39,10 +58,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Delivery pricing zones: public read for checkout, admin-only configuration.
+    match /delivery_zones/{zoneId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Products collection: active items readable publicly; admin full CRUD;
     // signed-in customers may submit reviews, decrement stock at checkout,
     // or restore bounded stock when cancelling their own Pending order.
-    // Customers can never alter price, name, brand, category, or active flags.
     match /products/{id} {
       allow read: if resource.data.active == true || isAdmin();
       allow create, delete: if isAdmin();
@@ -64,27 +88,158 @@ service cloud.firestore {
           request.resource.data.stock <= resource.data.stock + 50);
     }
 
-    // Orders collection: customers create Pending orders for themselves only with
-    // Unpaid or Awaiting Verification paymentStatus (never self-marked Paid),
-    // read own orders, and may cancel their own Pending orders;
-    // admins can manage fulfillment and payment verification statuses.
+    // Drivers collection: STRICTLY restricted to admins and the driver themselves.
+    // Protects private GPS coordinates, COD balances, vehicle details, and personal info.
+    // Customers NEVER read `drivers/{driverId}` — they only see minimal assigned courier info
+    // on their own active `deliveries/{orderId}` document.
+    match /drivers/{driverId} {
+      allow read: if isAdmin() || (isDriver() && isOwner(driverId));
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+        (isDriver() &&
+          isOwner(driverId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'isOnline',
+            'availabilityStatus',
+            'lastLatitude',
+            'lastLongitude',
+            'lastLocationAt',
+            'activeOrderIds',
+            'updatedAt'
+          ]));
+    }
+
+    // Orders collection:
+    // - Customers create Pending orders for themselves with Unpaid or Awaiting Verification
+    //   and mathematically consistent totals.
+    // - Assigned drivers may read ONLY their assigned orders and follow strict forward transitions
+    //   (Driver Assigned -> Picked Up -> Out for Delivery -> Delivery Failed).
+    //   Drivers can NEVER mark Delivered directly (must verify 6-digit OTP via trusted backend).
+    // - Admins have full fulfillment and payment verification control.
     match /orders/{id} {
       allow create: if signedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'Pending' &&
         request.resource.data.paymentStatus in ['Unpaid', 'Awaiting Verification'] &&
+        (!('driverId' in request.resource.data) || request.resource.data.driverId == '') &&
         request.resource.data.total is number &&
-        request.resource.data.total >= 0;
-      allow read: if signedIn() &&
-        (resource.data.userId == request.auth.uid || isAdmin());
+        request.resource.data.total >= 0 &&
+        (!('subtotal' in request.resource.data) ||
+          (request.resource.data.subtotal is number &&
+           request.resource.data.subtotal >= 0 &&
+           (!('deliveryFee' in request.resource.data) || (request.resource.data.deliveryFee is number && request.resource.data.deliveryFee >= 0)) &&
+           (!('discount' in request.resource.data) || (request.resource.data.discount is number && request.resource.data.discount >= 0)) &&
+           request.resource.data.total + 0.02 >=
+             (request.resource.data.subtotal +
+              ('deliveryFee' in request.resource.data ? request.resource.data.deliveryFee : 0) -
+              ('discount' in request.resource.data ? request.resource.data.discount : 0))));
+
+      allow read: if signedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin() ||
+        (isDriver() && resource.data.driverId == request.auth.uid)
+      );
+
       allow update: if isAdmin() ||
+        // Customer cancelling own Pending order
         (signedIn() &&
           resource.data.userId == request.auth.uid &&
           resource.data.status == 'Pending' &&
           request.resource.data.status == 'Cancelled' &&
           request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'updatedAt']));
+            .hasOnly(['status', 'deliveryStatus', 'statusHistory', 'updatedAt'])) ||
+        // Customer reporting a delivery issue on own order
+        (signedIn() &&
+          resource.data.userId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['problemReport', 'updatedAt'])) ||
+        // Assigned driver updating active trip status following strict state machine
+        (isDriver() &&
+          resource.data.driverId == request.auth.uid &&
+          validDriverStatusTransition(resource.data.status, request.resource.data.status) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'deliveryStatus',
+            'pickedUpAt',
+            'failureReason',
+            'statusHistory',
+            'updatedAt'
+          ]));
+
       allow delete: if isAdmin();
+    }
+
+    // Real-time delivery tracking documents:
+    // Strictly scoped to order customer, assigned driver, or admin.
+    // GPS coordinate updates are ONLY permitted during active Picked Up / Out for Delivery trips.
+    match /deliveries/{orderId} {
+      allow create: if isAdmin() ||
+        (signedIn() &&
+          request.resource.data.customerId == request.auth.uid &&
+          request.resource.data.deliveryStatus == 'Pending' &&
+          (!('driverId' in request.resource.data) || request.resource.data.driverId == ''));
+
+      allow read: if signedIn() && (
+        isAdmin() ||
+        resource.data.customerId == request.auth.uid ||
+        (isDriver() && resource.data.driverId == request.auth.uid)
+      );
+
+      allow update: if isAdmin() ||
+        // Customer cancelling own Pending delivery or reporting a problem
+        (signedIn() &&
+          resource.data.customerId == request.auth.uid &&
+          resource.data.deliveryStatus == 'Pending' &&
+          request.resource.data.deliveryStatus == 'Cancelled' &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'deliveryStatus',
+              'trackingActive',
+              'driverLatitude',
+              'driverLongitude',
+              'driverLocationUpdatedAt',
+              'statusHistory',
+              'updatedAt'
+            ])) ||
+        (signedIn() &&
+          resource.data.customerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['problemReport', 'updatedAt'])) ||
+        // Assigned driver performing a valid state transition (never Delivered or COD fields)
+        (isDriver() &&
+          resource.data.driverId == request.auth.uid &&
+          validDriverStatusTransition(resource.data.deliveryStatus, request.resource.data.deliveryStatus) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'deliveryStatus',
+            'pickedUpAt',
+            'failureReason',
+            'driverLatitude',
+            'driverLongitude',
+            'driverLocationUpdatedAt',
+            'trackingActive',
+            'statusHistory',
+            'updatedAt'
+          ])) ||
+        // Assigned driver pushing foreground GPS coordinates ONLY during active trip
+        (isDriver() &&
+          resource.data.driverId == request.auth.uid &&
+          resource.data.deliveryStatus in ['Picked Up', 'Out for Delivery'] &&
+          request.resource.data.deliveryStatus == resource.data.deliveryStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'driverLatitude',
+            'driverLongitude',
+            'driverLocationUpdatedAt',
+            'trackingActive',
+            'updatedAt'
+          ]));
+
+      allow delete: if isAdmin();
+    }
+
+    // Private OTP verification hashes: completely inaccessible to all client apps.
+    // Managed exclusively by the trusted Firebase Admin SDK backend (`/api/delivery-otp`).
+    match /delivery_otps/{orderId} {
+      allow read, write: if false;
     }
 
     // Persistent user cart subcollection: private to owner or admin.

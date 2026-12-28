@@ -2,7 +2,7 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
-function ensureFirebaseAdmin() {
+export function ensureFirebaseAdmin() {
   if (getApps().length > 0) return getApps()[0];
 
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -34,9 +34,14 @@ export async function verifyFirebaseUser(idToken) {
   const decoded = await getAuth(app).verifyIdToken(idToken, true);
   const userSnap = await getFirestore(app).collection('users').doc(decoded.uid).get();
   const data = userSnap.exists ? userSnap.data() : {};
+  const role = data?.role === 'admin'
+    ? 'admin'
+    : data?.role === 'driver'
+      ? 'driver'
+      : 'customer';
   return {
     uid: decoded.uid,
     email: decoded.email || data?.email || '',
-    role: data?.role === 'admin' ? 'admin' : 'customer',
+    role,
   };
 }

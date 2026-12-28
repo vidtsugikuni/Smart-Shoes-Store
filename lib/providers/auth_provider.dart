@@ -44,6 +44,7 @@ class AuthProvider extends ChangeNotifier {
   User? get user => _authService?.currentUser;
   bool get isAuthenticated => profile != null || user != null;
   bool get isAdmin => profile?.isAdmin ?? false;
+  bool get isDriver => profile?.isDriver ?? false;
   List<String> get favoriteIds => profile?.favoriteIds ?? const [];
 
   bool isFavorite(String productId) => favoriteIds.contains(productId);
@@ -272,6 +273,14 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       errorMessage = AppException.fromError(e).message;
+      notifyListeners();
+    }
+  }
+
+  void updateCustomerRoleLocally(String userId, String role) {
+    final idx = customers.indexWhere((u) => u.id == userId);
+    if (idx != -1) {
+      customers[idx] = customers[idx].copyWith(role: role);
       notifyListeners();
     }
   }

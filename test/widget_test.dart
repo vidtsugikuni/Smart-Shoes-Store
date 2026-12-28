@@ -5,32 +5,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_shoe_store/admin/admin_dashboard_screen.dart';
+import 'package:smart_shoe_store/admin/admin_delivery_screen.dart';
 import 'package:smart_shoe_store/admin/admin_orders_screen.dart';
 import 'package:smart_shoe_store/config/theme.dart';
 import 'package:smart_shoe_store/core/constants/app_constants.dart';
+import 'package:smart_shoe_store/core/constants/delivery_constants.dart';
 import 'package:smart_shoe_store/core/constants/payment_methods.dart';
 import 'package:smart_shoe_store/core/errors/app_exception.dart';
+import 'package:smart_shoe_store/driver/driver_dashboard_screen.dart';
 import 'package:smart_shoe_store/models/app_user.dart';
 import 'package:smart_shoe_store/models/category.dart';
+import 'package:smart_shoe_store/models/delivery_address.dart';
+import 'package:smart_shoe_store/models/delivery_record.dart';
+import 'package:smart_shoe_store/models/delivery_zone.dart';
+import 'package:smart_shoe_store/models/driver_profile.dart';
 import 'package:smart_shoe_store/models/product.dart';
 import 'package:smart_shoe_store/models/store_order.dart';
 import 'package:smart_shoe_store/providers/auth_provider.dart';
 import 'package:smart_shoe_store/providers/cart_provider.dart';
 import 'package:smart_shoe_store/providers/category_provider.dart';
+import 'package:smart_shoe_store/providers/delivery_provider.dart';
 import 'package:smart_shoe_store/providers/order_provider.dart';
 import 'package:smart_shoe_store/providers/product_provider.dart';
 import 'package:smart_shoe_store/providers/theme_provider.dart';
 import 'package:smart_shoe_store/routes/app_router.dart';
 import 'package:smart_shoe_store/screens/auth/login_screen.dart';
+import 'package:smart_shoe_store/screens/customer/addresses_screen.dart';
 import 'package:smart_shoe_store/screens/customer/cart_screen.dart';
 import 'package:smart_shoe_store/screens/customer/checkout_screen.dart';
 import 'package:smart_shoe_store/screens/customer/order_success_screen.dart';
+import 'package:smart_shoe_store/screens/customer/order_tracking_screen.dart';
 import 'package:smart_shoe_store/screens/customer/orders_screen.dart';
 import 'package:smart_shoe_store/screens/customer/product_detail_screen.dart';
 import 'package:smart_shoe_store/screens/customer/profile_screen.dart';
 import 'package:smart_shoe_store/screens/onboarding/onboarding_screen.dart';
+import 'package:smart_shoe_store/services/location_service.dart';
 import 'package:smart_shoe_store/services/storage_service.dart';
 import 'package:smart_shoe_store/utils/sample_data.dart';
 import 'package:smart_shoe_store/widgets/product_card.dart';
@@ -43,6 +55,7 @@ Widget _wrapWithProviders(
   CategoryProvider? categories,
   CartProvider? cart,
   OrderProvider? orders,
+  DeliveryProvider? delivery,
 }) {
   final themeProvider = theme ?? ThemeProvider();
   return MultiProvider(
@@ -62,6 +75,9 @@ Widget _wrapWithProviders(
       ),
       ChangeNotifierProvider<OrderProvider>.value(
         value: orders ?? OrderProvider(enableFirebase: false),
+      ),
+      ChangeNotifierProvider<DeliveryProvider>.value(
+        value: delivery ?? DeliveryProvider(enableFirebase: false),
       ),
     ],
     child: ListenableBuilder(
@@ -1232,6 +1248,511 @@ void main() {
 
       expect(orders.orders.first.paymentStatus, 'Paid');
       expect(orders.orders.first.status, 'Processing');
+    });
+  });
+
+  group('Delivery Management System', () {
+    test(
+        'DeliveryAddress supports Cambodia hierarchy, Khmer text & zone mapping',
+        () {
+      final pp = DeliveryAddress(
+        id: 'a1',
+        fullName: 'សុខា ចាន់',
+        phone: '012-345-678',
+        province: 'Phnom Penh (ភ្នំពេញ)',
+        district: 'Chamkarmon (ខណ្ឌចំការមន)',
+        commune: 'BKK1 (សង្កាត់បឹងកេងកង១)',
+        streetNumber: '310',
+        houseNumber: '12A',
+        instructions: 'Call upon arrival',
+        latitude: 11.5512,
+        longitude: 104.9255,
+        isDefault: true,
+      );
+      expect(pp.zoneId, 'phnom_penh');
+      expect(pp.hasCoordinates, isTrue);
+      expect(pp.formattedAddress, contains('House 12A'));
+      expect(pp.formattedAddress, contains('ភ្នំពេញ'));
+
+      final parsed = DeliveryAddress.fromMap('a1', pp.toMap());
+      expect(parsed.fullName, 'សុខា ចាន់');
+      expect(parsed.zoneId, 'phnom_penh');
+      expect(parsed.latitude, 11.5512);
+
+      expect(
+        DeliveryConstants.resolveZoneIdForProvince('Kandal (កណ្តាល)'),
+        'nearby',
+      );
+      expect(
+        DeliveryConstants.resolveZoneIdForProvince('Siem Reap (សៀមរាប)'),
+        'provinces',
+      );
+    });
+
+    test(
+        'DeliveryZone fees calculate Phnom Penh, Nearby, Provinces & Free >= \$80',
+        () {
+      final shoe = ShoeProduct(
+        id: 'z1',
+        name: 'Zone Sneaker',
+        description: 'Test',
+        brand: 'Nike',
+        categoryId: 'sneakers',
+        price: 50.0,
+        stock: 5,
+      );
+      final cart = CartProvider(enableFirebase: false)
+        ..add(shoe, '41', 'White');
+
+      final ppZone = DeliveryZone.defaults[0]; // $1.50
+      final nearbyZone = DeliveryZone.defaults[1]; // $2.50
+      final provZone = DeliveryZone.defaults[2]; // $3.00
+
+      expect(
+        CartTotals.fromItems(
+          cart.items,
+          deliveryFeeOverride: ppZone.fee,
+          freeShippingThreshold: ppZone.freeShippingThreshold,
+        ).deliveryFee,
+        1.50,
+      );
+      expect(
+        CartTotals.fromItems(
+          cart.items,
+          deliveryFeeOverride: nearbyZone.fee,
+          freeShippingThreshold: nearbyZone.freeShippingThreshold,
+        ).deliveryFee,
+        2.50,
+      );
+      expect(
+        CartTotals.fromItems(
+          cart.items,
+          deliveryFeeOverride: provZone.fee,
+          freeShippingThreshold: provZone.freeShippingThreshold,
+        ).deliveryFee,
+        3.00,
+      );
+      // FREESHIP overrides any zone fee
+      expect(
+        CartTotals.fromItems(
+          cart.items,
+          promoCode: 'FREESHIP',
+          deliveryFeeOverride: provZone.fee,
+        ).deliveryFee,
+        0.0,
+      );
+
+      // Orders >= $80 receive free shipping automatically
+      cart.changeQuantity(cart.items.first.key, 2); // $100
+      expect(
+        CartTotals.fromItems(
+          cart.items,
+          deliveryFeeOverride: provZone.fee,
+          freeShippingThreshold: provZone.freeShippingThreshold,
+        ).deliveryFee,
+        0.0,
+      );
+    });
+
+    test('DeliveryConstants enforces state transitions & legacy compatibility',
+        () {
+      expect(DeliveryConstants.normalizeStatus('Processing'), 'Preparing');
+      expect(DeliveryConstants.normalizeStatus('Shipping'), 'Out for Delivery');
+
+      expect(
+        DeliveryConstants.canTransition(
+          fromStatus: 'Driver Assigned',
+          toStatus: 'Picked Up',
+          role: 'driver',
+        ),
+        isTrue,
+      );
+      expect(
+        DeliveryConstants.canTransition(
+          fromStatus: 'Pending',
+          toStatus: 'Delivered',
+          role: 'driver',
+        ),
+        isFalse,
+      );
+      expect(
+        DeliveryConstants.canTransition(
+          fromStatus: 'Pending',
+          toStatus: 'Cancelled',
+          role: 'customer',
+        ),
+        isTrue,
+      );
+      expect(
+        DeliveryConstants.canTransition(
+          fromStatus: 'Out for Delivery',
+          toStatus: 'Cancelled',
+          role: 'customer',
+        ),
+        isFalse,
+      );
+
+      // Legacy order without deliveryStatus still resolves cleanly
+      final legacy = StoreOrder.fromMap('SSS-OLD', {
+        'userId': 'u1',
+        'customerName': 'Legacy User',
+        'phone': '012000111',
+        'address': 'Phnom Penh',
+        'items': const [],
+        'total': 75.0,
+        'status': 'Shipping',
+        'createdAt': '2026-10-01T00:00:00Z',
+      });
+      expect(legacy.effectiveDeliveryStatus, 'Out for Delivery');
+      expect(legacy.hasDriver, isFalse);
+    });
+
+    test('LocationService computes Haversine distance, ETA & stale detection',
+        () {
+      final km = LocationService.distanceKm(
+        const LatLng(11.5564, 104.9282),
+        const LatLng(11.5760, 104.9230),
+      );
+      expect(km, greaterThan(1.5));
+      expect(km, lessThan(3.0));
+      expect(LocationService.formatDistance(0.45), '450 m');
+      expect(LocationService.formatDistance(2.35), '2.4 km');
+      expect(LocationService.estimateEtaText(5.0), contains('min'));
+
+      final now = DateTime.utc(2026, 12, 28, 10, 0);
+      expect(
+        LocationService.isLocationStale(
+          now.subtract(const Duration(seconds: 45)),
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        LocationService.isLocationStale(
+          now.subtract(const Duration(minutes: 5)),
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets(
+        'AppRouter blocks customer from /driver and allows driver onto /driver',
+        (tester) async {
+      final customerAuth = AuthProvider(listenToAuth: false)
+        ..profile = AppUser(
+          id: 'u_cust',
+          name: 'Customer',
+          email: 'cust@example.com',
+          phone: '012000111',
+          role: 'customer',
+          createdAt: DateTime.utc(2026, 1, 1),
+        );
+      final custRouter = AppRouter.create(customerAuth);
+      addTearDown(custRouter.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ThemeProvider>.value(value: ThemeProvider()),
+            ChangeNotifierProvider<AuthProvider>.value(value: customerAuth),
+            ChangeNotifierProvider<ProductProvider>.value(
+              value: ProductProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<CategoryProvider>.value(
+              value: CategoryProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<CartProvider>.value(
+              value: CartProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<OrderProvider>.value(
+              value: OrderProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<DeliveryProvider>.value(
+              value: DeliveryProvider(enableFirebase: false),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: custRouter,
+          ),
+        ),
+      );
+      await tester.pump();
+      custRouter.go('/driver');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(DriverDashboardScreen), findsNothing);
+      expect(
+          custRouter.routeInformationProvider.value.uri.path, isNot('/driver'));
+
+      // Verify authorized driver IS allowed on /driver
+      final driverAuth = AuthProvider(listenToAuth: false)
+        ..profile = AppUser(
+          id: 'u_drv',
+          name: 'Driver',
+          email: 'drv@example.com',
+          phone: '012000222',
+          role: 'driver',
+          createdAt: DateTime.utc(2026, 1, 1),
+        );
+      final driverRouter = AppRouter.create(driverAuth);
+      addTearDown(driverRouter.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ThemeProvider>.value(value: ThemeProvider()),
+            ChangeNotifierProvider<AuthProvider>.value(value: driverAuth),
+            ChangeNotifierProvider<ProductProvider>.value(
+              value: ProductProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<CategoryProvider>.value(
+              value: CategoryProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<CartProvider>.value(
+              value: CartProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<OrderProvider>.value(
+              value: OrderProvider(enableFirebase: false),
+            ),
+            ChangeNotifierProvider<DeliveryProvider>.value(
+              value: DeliveryProvider(enableFirebase: false),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: driverRouter,
+          ),
+        ),
+      );
+      await tester.pump();
+      driverRouter.go('/driver');
+      await tester.pumpAndSettle();
+      expect(find.byType(DriverDashboardScreen), findsOneWidget);
+    });
+
+    testWidgets(
+        'AddressesScreen displays saved Cambodia address with Khmer text',
+        (tester) async {
+      final delivery = DeliveryProvider(enableFirebase: false)
+        ..addresses = [
+          DeliveryAddress(
+            id: 'a1',
+            fullName: 'សុខា ចាន់',
+            phone: '012-345-678',
+            province: 'Phnom Penh (ភ្នំពេញ)',
+            district: 'Chamkarmon',
+            commune: 'BKK1',
+            streetNumber: '310',
+            houseNumber: '12A',
+            isDefault: true,
+          ),
+        ];
+
+      await tester.pumpWidget(
+        _wrapWithProviders(const AddressesScreen(), delivery: delivery),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delivery Addresses'), findsOneWidget);
+      expect(find.textContaining('សុខា ចាន់'), findsOneWidget);
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.textContaining('Phnom Penh • \$1.50'), findsOneWidget);
+    });
+
+    testWidgets(
+        'DriverDashboardScreen displays KPI cards, COD amount, and assigned deliveries',
+        (tester) async {
+      final driverAuth = AuthProvider(listenToAuth: false)
+        ..profile = AppUser(
+          id: 'drv1',
+          name: 'Driver Sokha',
+          email: 'driver@example.com',
+          phone: '099-111-222',
+          role: 'driver',
+          createdAt: DateTime.utc(2026, 1, 1),
+        );
+      final delivery = DeliveryProvider(enableFirebase: false)
+        ..driverProfile = DriverProfile(
+          id: 'drv1',
+          name: 'Driver Sokha',
+          phone: '099-111-222',
+          vehicleType: 'Motorbike',
+          vehiclePlate: 'PP 1AB-2345',
+          isOnline: true,
+          availabilityStatus: 'On Delivery',
+          totalCodCollected: 120.0,
+        )
+        ..driverOrders = [
+          StoreOrder(
+            id: 'SSS-DRV01',
+            userId: 'c1',
+            customerName: 'Dara Sok',
+            phone: '012-555-666',
+            address: 'House 12, BKK1, Phnom Penh',
+            items: const [],
+            subtotal: 60.0,
+            deliveryFee: 1.50,
+            discount: 0.0,
+            total: 61.50,
+            status: 'Out for Delivery',
+            deliveryStatus: 'Out for Delivery',
+            driverId: 'drv1',
+            paymentMethod: 'Cash On Delivery',
+            paymentStatus: 'Unpaid',
+            createdAt: DateTime.now(),
+          ),
+        ];
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          const DriverDashboardScreen(),
+          auth: driverAuth,
+          delivery: delivery,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Driver Dashboard'), findsOneWidget);
+      expect(find.text('ONLINE'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Order #SSS-DRV01'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Order #SSS-DRV01'), findsOneWidget);
+      expect(find.textContaining('Collect COD: \$61.50'), findsOneWidget);
+    });
+
+    testWidgets(
+        'AdminDeliveryScreen displays KPI cards, Drivers tab, and Delivery Zones tab',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 960);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final delivery = DeliveryProvider(enableFirebase: false)
+        ..drivers = [
+          DriverProfile(
+            id: 'drv1',
+            name: 'Driver Sokha',
+            phone: '099-111-222',
+            vehicleType: 'Motorbike',
+            vehiclePlate: 'PP 1AB-2345',
+            isOnline: true,
+            availabilityStatus: 'Available',
+            completedDeliveries: 5,
+            totalCodCollected: 250.0,
+            unsettledCodAmount: 65.0,
+          ),
+        ];
+      final orders = OrderProvider(enableFirebase: false)
+        ..orders = [
+          StoreOrder(
+            id: 'SSS-DEL1',
+            userId: 'c1',
+            customerName: 'Customer One',
+            phone: '012-333-444',
+            address: 'BKK1, Phnom Penh',
+            items: const [],
+            subtotal: 50.0,
+            deliveryFee: 1.50,
+            discount: 0.0,
+            total: 51.50,
+            status: 'Ready for Pickup',
+            deliveryStatus: 'Ready for Pickup',
+            paymentMethod: 'Cash On Delivery',
+            paymentStatus: 'Unpaid',
+            statusHistory: [
+              StatusHistoryEntry(
+                previousStatus: '',
+                newStatus: 'Pending',
+                updatedBy: 'c1',
+                updatedAt: DateTime.utc(2026, 12, 28),
+              ),
+            ],
+            createdAt: DateTime.now(),
+          ),
+        ];
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          const AdminDeliveryScreen(),
+          orders: orders,
+          delivery: delivery,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delivery Management'), findsOneWidget);
+      expect(find.text('Assign Driver'), findsOneWidget);
+
+      await tester.tap(find.text('Drivers'));
+      await tester.pumpAndSettle();
+      expect(find.text('Driver Sokha'), findsOneWidget);
+      expect(find.text('Settle COD'), findsOneWidget);
+
+      await tester.tap(find.text('Delivery Zones'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phnom Penh — \$1.50'), findsOneWidget);
+      expect(find.textContaining('Other Provinces — \$3.00'), findsOneWidget);
+    });
+
+    testWidgets(
+        'OrderTrackingScreen shows driver contact during active delivery and hides it once Delivered',
+        (tester) async {
+      tester.view.physicalSize = const Size(900, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final activeOrder = StoreOrder(
+        id: 'SSS-PRIV1',
+        userId: 'c1',
+        customerName: 'Dara Sok',
+        phone: '012-111-222',
+        address: 'BKK1, Phnom Penh',
+        items: const [],
+        subtotal: 50.0,
+        deliveryFee: 1.50,
+        discount: 0.0,
+        total: 51.50,
+        status: 'Out for Delivery',
+        deliveryStatus: 'Out for Delivery',
+        driverId: 'drv1',
+        driverName: 'Driver Sokha',
+        driverPhone: '099-111-222',
+        createdAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        _wrapWithProviders(OrderTrackingScreen(order: activeOrder)),
+      );
+      await tester.pump();
+      expect(find.text('Driver Sokha'), findsOneWidget);
+      expect(find.text('Call Driver'), findsOneWidget);
+      expect(find.text('Generate 6-Digit Delivery Code'), findsOneWidget);
+
+      // Once Delivered, driver phone/Call button and OTP card are hidden for privacy
+      final deliveredOrder = activeOrder.copyWith(
+        status: 'Delivered',
+        deliveryStatus: 'Delivered',
+      );
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          OrderTrackingScreen(
+            key: const ValueKey('delivered'),
+            order: deliveredOrder,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Call Driver'), findsNothing);
+      expect(find.text('Generate 6-Digit Delivery Code'), findsNothing);
+      expect(
+        find.textContaining('Driver GPS tracking has been stopped for privacy'),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
 import '../providers/auth_provider.dart';
 import '../providers/category_provider.dart';
+import '../providers/delivery_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
 import '../widgets/app_logo.dart';
@@ -11,6 +12,7 @@ import '../widgets/theme_toggle_button.dart';
 import 'admin_categories_screen.dart';
 import 'admin_customers_screen.dart';
 import 'admin_dashboard_screen.dart';
+import 'admin_delivery_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_products_screen.dart';
 import 'admin_settings_screen.dart';
@@ -61,6 +63,11 @@ class _AdminShellState extends State<AdminShell> {
       activeIcon: Icons.receipt_long_rounded,
     ),
     _AdminNavItem(
+      label: 'Deliveries',
+      icon: Icons.local_shipping_outlined,
+      activeIcon: Icons.local_shipping_rounded,
+    ),
+    _AdminNavItem(
       label: 'Customers',
       icon: Icons.people_outline_rounded,
       activeIcon: Icons.people_rounded,
@@ -79,6 +86,7 @@ class _AdminShellState extends State<AdminShell> {
         const AdminProductsScreen(),
         const AdminCategoriesScreen(),
         const AdminOrdersScreen(),
+        const AdminDeliveryScreen(),
         const AdminCustomersScreen(),
         const AdminSettingsScreen(),
       ];
@@ -99,6 +107,7 @@ class _AdminShellState extends State<AdminShell> {
       context.read<CategoryProvider>().load(activeOnly: false),
       context.read<ProductProvider>().load(activeOnly: false),
       context.read<OrderProvider>().loadAll(),
+      context.read<DeliveryProvider>().loadAdminDeliveryData(),
       auth.loadCustomers(),
     ]);
   }

@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import '../core/constants/delivery_constants.dart';
 import '../core/constants/payment_methods.dart';
 import '../core/errors/app_exception.dart';
 import '../models/cart_item.dart';
+import '../models/delivery_record.dart';
 import '../models/store_order.dart';
 import '../services/firestore_service.dart';
 import 'cart_provider.dart';
@@ -63,6 +65,12 @@ class OrderProvider extends ChangeNotifier {
     String paymentStatus = 'Unpaid',
     String? paymentReference,
     String? promoCode,
+    String deliveryZoneId = '',
+    double? deliveryFeeOverride,
+    double? freeShippingThreshold,
+    double? deliveryLatitude,
+    double? deliveryLongitude,
+    String deliveryNotes = '',
   }) async {
     final sourceItems = directItems ?? cart.items;
     if (sourceItems.isEmpty) {
@@ -77,7 +85,12 @@ class OrderProvider extends ChangeNotifier {
       }
     }
 
-    final totals = CartTotals.fromItems(sourceItems, promoCode: promoCode);
+    final totals = CartTotals.fromItems(
+      sourceItems,
+      promoCode: promoCode,
+      deliveryFeeOverride: deliveryFeeOverride,
+      freeShippingThreshold: freeShippingThreshold,
+    );
     final id = 'SSS-${const Uuid().v4().substring(0, 6).toUpperCase()}';
     final orderItems = sourceItems
         .map(
@@ -94,6 +107,18 @@ class OrderProvider extends ChangeNotifier {
         .toList();
 
     final trimmedRef = paymentReference?.trim();
+    final now = DateTime.now();
+    final initialHistory = [
+      StatusHistoryEntry(
+        previousStatus: '',
+        newStatus: 'Pending',
+        updatedBy: userId,
+        updatedByRole: 'customer',
+        updatedAt: now,
+        notes: 'Order placed by customer',
+      ),
+    ];
+
     final order = StoreOrder(
       id: id,
       userId: userId,
@@ -106,11 +131,17 @@ class OrderProvider extends ChangeNotifier {
       discount: totals.discount,
       total: totals.total,
       status: 'Pending',
+      deliveryStatus: 'Pending',
       paymentMethod: paymentMethod,
       paymentStatus: paymentStatus,
       paymentReference:
           (trimmedRef == null || trimmedRef.isEmpty) ? null : trimmedRef,
-      createdAt: DateTime.now(),
+      createdAt: now,
+      deliveryZoneId: deliveryZoneId.trim(),
+      deliveryLatitude: deliveryLatitude,
+      deliveryLongitude: deliveryLongitude,
+      deliveryNotes: deliveryNotes.trim(),
+      statusHistory: initialHistory,
     );
 
     if (_firestore != null) {
@@ -134,11 +165,16 @@ class OrderProvider extends ChangeNotifier {
     }
     final target = orders[index];
     final canCancel = target.status == 'Pending' ||
-        (byAdmin && target.status == 'Processing');
+        (byAdmin &&
+            DeliveryConstants.canTransition(
+              fromStatus: target.status,
+              toStatus: 'Cancelled',
+              role: 'admin',
+            ));
     if (!canCancel) {
       throw AppException(
         byAdmin
-            ? 'Only Pending or Processing orders can be cancelled.'
+            ? 'This order cannot be cancelled in status "${target.status}".'
             : 'Only Pending orders can be cancelled.',
       );
     }
@@ -146,7 +182,22 @@ class OrderProvider extends ChangeNotifier {
     if (_firestore != null) {
       await _firestore.cancelOrder(target, byAdmin: byAdmin);
     }
-    final cancelled = target.copyWith(status: 'Cancelled');
+    final nextHistory = [
+      ...target.statusHistory,
+      StatusHistoryEntry(
+        previousStatus: target.status,
+        newStatus: 'Cancelled',
+        updatedBy: byAdmin ? 'admin' : target.userId,
+        updatedByRole: byAdmin ? 'admin' : 'customer',
+        updatedAt: DateTime.now(),
+        notes: byAdmin ? 'Cancelled by administrator' : 'Cancelled by customer',
+      ),
+    ];
+    final cancelled = target.copyWith(
+      status: 'Cancelled',
+      deliveryStatus: 'Cancelled',
+      statusHistory: nextHistory,
+    );
     orders[index] = cancelled;
     notifyListeners();
     return cancelled;
@@ -182,15 +233,48 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateStatus(String orderId, String status) async {
-    if (_firestore != null) {
-      await _firestore.updateOrderStatus(orderId, status);
-    }
+  Future<void> updateStatus(
+    String orderId,
+    String status, {
+    String updatedBy = 'admin',
+    String role = 'admin',
+    String notes = '',
+  }) async {
     final index = orders.indexWhere((o) => o.id == orderId);
+    final previous = index != -1 ? orders[index].status : '';
+    final entry = StatusHistoryEntry(
+      previousStatus: previous,
+      newStatus: status,
+      updatedBy: updatedBy,
+      updatedByRole: role,
+      updatedAt: DateTime.now(),
+      notes: notes,
+    );
+    if (_firestore != null) {
+      await _firestore.updateOrderStatus(
+        orderId,
+        status,
+        historyEntry: entry,
+      );
+    }
     if (index != -1) {
-      orders[index] = orders[index].copyWith(status: status);
+      orders[index] = orders[index].copyWith(
+        status: status,
+        deliveryStatus: DeliveryConstants.normalizeStatus(status),
+        statusHistory: [...orders[index].statusHistory, entry],
+      );
       notifyListeners();
     }
+  }
+
+  void upsertOrderLocally(StoreOrder updated) {
+    final index = orders.indexWhere((o) => o.id == updated.id);
+    if (index != -1) {
+      orders[index] = updated;
+    } else {
+      orders = [updated, ...orders];
+    }
+    notifyListeners();
   }
 
   Future<void> updatePaymentStatus(

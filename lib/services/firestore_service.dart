@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/constants/delivery_constants.dart';
 import '../core/constants/payment_methods.dart';
 import '../core/errors/app_exception.dart';
 import '../models/app_user.dart';
 import '../models/cart_item.dart';
 import '../models/category.dart';
+import '../models/delivery_record.dart';
 import '../models/product.dart';
 import '../models/store_order.dart';
 
@@ -217,9 +219,26 @@ class FirestoreService {
           tx.update(userRef, {'totalOrders': currentOrders + 1});
         }
 
-        // 3. Create order document.
+        // 3. Create order document + synchronized initial delivery document.
         final orderRef = _db.collection('orders').doc(order.id);
         tx.set(orderRef, order.toMap());
+
+        final deliveryRef = _db.collection('deliveries').doc(order.id);
+        final initialDelivery = DeliveryRecord(
+          orderId: order.id,
+          customerId: order.userId,
+          deliveryAddress: order.address,
+          deliveryLatitude: order.deliveryLatitude,
+          deliveryLongitude: order.deliveryLongitude,
+          deliveryFee: order.deliveryFee,
+          deliveryStatus: order.effectiveDeliveryStatus,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentStatus,
+          codAmountToCollect: order.codAmountToCollect,
+          deliveryNotes: order.deliveryNotes,
+          statusHistory: order.statusHistory,
+        );
+        tx.set(deliveryRef, initialDelivery.toMap());
       });
     } catch (e) {
       throw AppException.fromError(e);
@@ -255,18 +274,48 @@ class FirestoreService {
     }
   }
 
-  Future<void> updateOrderStatus(String orderId, String status) async {
+  Future<void> updateOrderStatus(
+    String orderId,
+    String status, {
+    StatusHistoryEntry? historyEntry,
+  }) async {
     try {
-      await _db.collection('orders').doc(orderId).update({
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+      final normalized = DeliveryConstants.normalizeStatus(status);
+      final orderUpdates = <String, dynamic>{
         'status': status,
-        'updatedAt': DateTime.now().toUtc().toIso8601String(),
-      });
+        'deliveryStatus': normalized,
+        'updatedAt': nowIso,
+      };
+      if (historyEntry != null) {
+        orderUpdates['statusHistory'] = FieldValue.arrayUnion([
+          historyEntry.toMap(),
+        ]);
+      }
+      await _db.collection('orders').doc(orderId).update(orderUpdates);
+
+      final deliveryRef = _db.collection('deliveries').doc(orderId);
+      final deliverySnap = await deliveryRef.get();
+      if (deliverySnap.exists) {
+        final deliveryUpdates = <String, dynamic>{
+          'deliveryStatus': normalized,
+          if (!DeliveryConstants.gpsTrackableStatuses.contains(normalized))
+            'trackingActive': false,
+          'updatedAt': nowIso,
+        };
+        if (historyEntry != null) {
+          deliveryUpdates['statusHistory'] = FieldValue.arrayUnion([
+            historyEntry.toMap(),
+          ]);
+        }
+        await deliveryRef.update(deliveryUpdates);
+      }
     } catch (e) {
       throw AppException.fromError(e);
     }
   }
 
-  /// Atomically cancels a valid order and restores purchased item quantities to product stock.
+  /// Atomically cancels a valid order, restores stock once, and stops delivery tracking.
   Future<void> cancelOrder(
     StoreOrder order, {
     bool byAdmin = false,
@@ -279,18 +328,38 @@ class FirestoreService {
           throw const AppException('Order not found.');
         }
 
-        final currentStatus = (orderSnap.data()!['status'] ?? '').toString();
+        final orderData = orderSnap.data()!;
+        final currentStatus = (orderData['status'] ?? '').toString();
+        if (currentStatus == 'Cancelled') {
+          throw const AppException('This order has already been cancelled.');
+        }
         final canCancel = currentStatus == 'Pending' ||
-            (byAdmin && currentStatus == 'Processing');
+            (byAdmin &&
+                DeliveryConstants.canTransition(
+                  fromStatus: currentStatus,
+                  toStatus: 'Cancelled',
+                  role: 'admin',
+                ));
         if (!canCancel) {
           throw AppException(
             byAdmin
-                ? 'Only Pending or Processing orders can be cancelled.'
+                ? 'Orders in status "$currentStatus" cannot be cancelled.'
                 : 'Only Pending orders can be cancelled.',
           );
         }
 
-        // Read all product snapshots before writes (Firestore transaction rule).
+        // Read all snapshots before writes (Firestore transaction rule).
+        final deliveryRef = _db.collection('deliveries').doc(order.id);
+        final deliverySnap = await tx.get(deliveryRef);
+
+        final assignedDriverId = (orderData['driverId'] ?? '').toString();
+        DocumentReference<Map<String, dynamic>>? driverRef;
+        DocumentSnapshot<Map<String, dynamic>>? driverSnap;
+        if (assignedDriverId.isNotEmpty) {
+          driverRef = _db.collection('drivers').doc(assignedDriverId);
+          driverSnap = await tx.get(driverRef);
+        }
+
         final stockRestores = <DocumentReference<Map<String, dynamic>>, int>{};
         for (final item in order.items) {
           final productRef = _db.collection('products').doc(item.productId);
@@ -303,6 +372,16 @@ class FirestoreService {
         }
 
         final nowIso = DateTime.now().toUtc().toIso8601String();
+        final cancelEntry = StatusHistoryEntry(
+          previousStatus: currentStatus,
+          newStatus: 'Cancelled',
+          updatedBy: byAdmin ? 'admin' : order.userId,
+          updatedByRole: byAdmin ? 'admin' : 'customer',
+          updatedAt: DateTime.now(),
+          notes:
+              byAdmin ? 'Cancelled by administrator' : 'Cancelled by customer',
+        ).toMap();
+
         for (final entry in stockRestores.entries) {
           tx.update(entry.key, {
             'stock': entry.value,
@@ -312,8 +391,36 @@ class FirestoreService {
 
         tx.update(orderRef, {
           'status': 'Cancelled',
+          'deliveryStatus': 'Cancelled',
+          'statusHistory': FieldValue.arrayUnion([cancelEntry]),
           'updatedAt': nowIso,
         });
+
+        if (deliverySnap.exists) {
+          tx.update(deliveryRef, {
+            'deliveryStatus': 'Cancelled',
+            'trackingActive': false,
+            'driverLatitude': FieldValue.delete(),
+            'driverLongitude': FieldValue.delete(),
+            'driverLocationUpdatedAt': FieldValue.delete(),
+            'statusHistory': FieldValue.arrayUnion([cancelEntry]),
+            'updatedAt': nowIso,
+          });
+        }
+
+        if (driverRef != null && driverSnap != null && driverSnap.exists) {
+          final activeIds = List<String>.from(
+            driverSnap.data()?['activeOrderIds'] ?? const [],
+          )..remove(order.id);
+          final online = driverSnap.data()?['isOnline'] as bool? ?? false;
+          tx.update(driverRef, {
+            'activeOrderIds': activeIds,
+            'availabilityStatus': !online
+                ? 'Offline'
+                : (activeIds.isNotEmpty ? 'On Delivery' : 'Available'),
+            'updatedAt': nowIso,
+          });
+        }
       });
     } catch (e) {
       throw AppException.fromError(e);
@@ -322,10 +429,20 @@ class FirestoreService {
 
   Future<void> updatePaymentStatus(String orderId, String paymentStatus) async {
     try {
+      final nowIso = DateTime.now().toUtc().toIso8601String();
       await _db.collection('orders').doc(orderId).update({
         'paymentStatus': paymentStatus,
-        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        'updatedAt': nowIso,
       });
+      final deliveryRef = _db.collection('deliveries').doc(orderId);
+      final deliverySnap = await deliveryRef.get();
+      if (deliverySnap.exists) {
+        await deliveryRef.update({
+          'paymentStatus': paymentStatus,
+          if (paymentStatus == 'Paid') 'codAmountToCollect': 0.0,
+          'updatedAt': nowIso,
+        });
+      }
     } catch (e) {
       throw AppException.fromError(e);
     }

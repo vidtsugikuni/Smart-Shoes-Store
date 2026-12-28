@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/delivery_constants.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../models/store_order.dart';
 import '../../providers/auth_provider.dart';
@@ -10,6 +11,7 @@ import '../../providers/order_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/status_badge.dart';
+import 'order_tracking_screen.dart';
 
 /// My Orders Screen showing customer orders and live statuses (Pending, Processing, Shipping, Delivered, Cancelled).
 class OrdersScreen extends StatefulWidget {
@@ -116,10 +118,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<OrderProvider>();
-    final statuses = ['All', ...AppConstants.orderStatuses];
+    final statuses = {
+      'All',
+      ...AppConstants.orderStatuses,
+      'Confirmed',
+      'Preparing',
+      'Driver Assigned',
+      'Out for Delivery',
+      'Delivery Failed',
+    }.toList();
     final filtered = _selectedStatus == 'All'
         ? provider.orders
-        : provider.orders.where((o) => o.status == _selectedStatus).toList();
+        : provider.orders
+            .where(
+              (o) =>
+                  o.status == _selectedStatus ||
+                  o.effectiveDeliveryStatus == _selectedStatus,
+            )
+            .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -318,6 +334,25 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => OrderTrackingScreen(
+                                            order: order,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.location_searching_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Track Live Delivery'),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
                                   Row(
                                     children: [
                                       if (order.status == 'Pending')
@@ -405,7 +440,15 @@ class _OrderProgressTimeline extends StatelessWidget {
       );
     }
 
-    final currentIndex = _steps.indexOf(status);
+    final normalized = DeliveryConstants.normalizeStatus(status);
+    final mapped = switch (normalized) {
+      'Pending' => 'Pending',
+      'Confirmed' || 'Preparing' || 'Ready for Pickup' => 'Processing',
+      'Driver Assigned' || 'Picked Up' || 'Out for Delivery' => 'Shipping',
+      'Delivered' => 'Delivered',
+      _ => status,
+    };
+    final currentIndex = _steps.indexOf(mapped);
     final activeIdx = currentIndex == -1 ? 0 : currentIndex;
 
     return Padding(

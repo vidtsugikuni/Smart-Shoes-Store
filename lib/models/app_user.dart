@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Firestore user profile model supporting Customer and Admin roles.
+/// Firestore user profile model supporting Customer, Driver, and Admin roles.
 class AppUser {
   final String id;
   final String name;
@@ -29,6 +29,8 @@ class AppUser {
   });
 
   bool get isAdmin => role == 'admin';
+  bool get isDriver => role == 'driver';
+  bool get isCustomer => role == 'customer';
 
   AppUser copyWith({
     String? name,

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/signer.test.mjs"
+    "test": "node --test test/signer.test.mjs test/delivery.test.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

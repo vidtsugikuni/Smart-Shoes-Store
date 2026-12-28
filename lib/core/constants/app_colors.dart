@@ -24,6 +24,9 @@ class AppColors {
   static const Color warning = Color(0xFFF59E0B);
   static const Color info = Color(0xFF3B82F6);
   static const Color error = Color(0xFFDC2626);
+  static const Color trackingBackground = Color(0xFFF8F9FC);
+  static const Color trackingError = Color(0xFFEF4444);
+  static const Color sky = Color(0xFF0EA5E9);
 
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [primary, secondary],
@@ -72,16 +75,31 @@ class AppColors {
       case 'Pending':
       case 'Awaiting Verification':
         return warning;
+      case 'Confirmed':
       case 'Processing':
+      case 'Preparing':
         return info;
+      case 'Ready for Pickup':
+        return sky;
+      case 'Driver Assigned':
+      case 'Picked Up':
+        return secondary;
+      case 'Out for Delivery':
       case 'Shipping':
+      case 'On Delivery':
         return primary;
       case 'Delivered':
       case 'Paid':
+      case 'Available':
         return success;
+      case 'Delivery Failed':
+      case 'Returned':
       case 'Cancelled':
       case 'Refunded':
-        return error;
+        return trackingError;
+      case 'Unpaid':
+      case 'Offline':
+        return textSecondary;
       default:
         return textSecondary;
     }
