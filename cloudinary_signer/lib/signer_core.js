@@ -172,6 +172,11 @@ export async function handleSignRequest({
   env = process.env,
   nowSeconds = () => Math.floor(Date.now() / 1000),
 }) {
+  const token = extractBearerToken(headers);
+  if (!token) {
+    return { status: 401, body: { error: 'Missing Authorization Bearer token.' } };
+  }
+
   const cloudName = (env.CLOUDINARY_CLOUD_NAME || '').trim();
   const apiKey = (env.CLOUDINARY_API_KEY || '').trim();
   const apiSecret = (env.CLOUDINARY_API_SECRET || '').trim();
@@ -180,11 +185,6 @@ export async function handleSignRequest({
       status: 500,
       body: { error: 'Server misconfiguration: Cloudinary environment variables are missing.' },
     };
-  }
-
-  const token = extractBearerToken(headers);
-  if (!token) {
-    return { status: 401, body: { error: 'Missing Authorization Bearer token.' } };
   }
 
   let user;
@@ -245,6 +245,11 @@ export async function handleDeleteRequest({
   fetchImpl = fetch,
   nowSeconds = () => Math.floor(Date.now() / 1000),
 }) {
+  const token = extractBearerToken(headers);
+  if (!token) {
+    return { status: 401, body: { error: 'Missing Authorization Bearer token.' } };
+  }
+
   const cloudName = (env.CLOUDINARY_CLOUD_NAME || '').trim();
   const apiKey = (env.CLOUDINARY_API_KEY || '').trim();
   const apiSecret = (env.CLOUDINARY_API_SECRET || '').trim();
@@ -253,11 +258,6 @@ export async function handleDeleteRequest({
       status: 500,
       body: { error: 'Server misconfiguration: Cloudinary environment variables are missing.' },
     };
-  }
-
-  const token = extractBearerToken(headers);
-  if (!token) {
-    return { status: 401, body: { error: 'Missing Authorization Bearer token.' } };
   }
 
   let user;

@@ -53,22 +53,30 @@ const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '').split('?')[0];
 
   if (req.method === 'GET' && (urlPath === '/health' || urlPath === '/api/health')) {
+    const hasCloudName = Boolean((process.env.CLOUDINARY_CLOUD_NAME || '').trim());
+    const hasApiKey = Boolean((process.env.CLOUDINARY_API_KEY || '').trim());
+    const hasApiSecret = Boolean((process.env.CLOUDINARY_API_SECRET || '').trim());
+    const hasCloudinary = hasCloudName && hasApiKey && hasApiSecret;
+    const hasFirebase = Boolean(
+      (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim() ||
+        ((process.env.FIREBASE_PROJECT_ID || '').trim() &&
+          (process.env.FIREBASE_CLIENT_EMAIL || '').trim() &&
+          (process.env.FIREBASE_PRIVATE_KEY || '').trim())
+    );
+    const missingEnvVars = [
+      ...(!hasCloudName ? ['CLOUDINARY_CLOUD_NAME'] : []),
+      ...(!hasApiKey ? ['CLOUDINARY_API_KEY'] : []),
+      ...(!hasApiSecret ? ['CLOUDINARY_API_SECRET'] : []),
+      ...(!hasFirebase ? ['FIREBASE_SERVICE_ACCOUNT_JSON'] : []),
+    ];
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(
       JSON.stringify({
         ok: true,
         service: 'm3-shoes-cloudinary-signer',
-        cloudinaryConfigured: Boolean(
-          process.env.CLOUDINARY_CLOUD_NAME &&
-            process.env.CLOUDINARY_API_KEY &&
-            process.env.CLOUDINARY_API_SECRET
-        ),
-        firebaseAdminConfigured: Boolean(
-          process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
-            (process.env.FIREBASE_PROJECT_ID &&
-              process.env.FIREBASE_CLIENT_EMAIL &&
-              process.env.FIREBASE_PRIVATE_KEY)
-        ),
+        cloudinaryConfigured: hasCloudinary,
+        firebaseAdminConfigured: hasFirebase,
+        missingEnvVars,
       })
     );
     return;
