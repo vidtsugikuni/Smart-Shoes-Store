@@ -6,6 +6,7 @@ import {
   handleGenerateDeliveryOtp,
   handleVerifyDeliveryOtp,
 } from '../lib/delivery_core.js';
+import { checkRateLimit, resetRateLimiter } from '../lib/rate_limit.js';
 
 const fakeVerify = async (token) => {
   if (token === 'admin-jwt') return { uid: 'admin-1', role: 'admin' };
@@ -446,4 +447,19 @@ test('locks OTP after 5 failed attempts (429) and supports Flutter otp/codCollec
   assert.equal(ok.status, 200);
   assert.equal(ok.body.deliveryStatus, 'Delivered');
   assert.equal(ok.body.codCollectedAmount, 42.5);
+});
+
+test('rate limiter enforces per-IP sliding window and resets after expiry', () => {
+  resetRateLimiter();
+  const t0 = 1700000000000;
+  for (let i = 0; i < 3; i++) {
+    const r = checkRateLimit('1.2.3.4:/api/delivery-otp', { limit: 3, windowMs: 10_000, nowMs: t0 + i * 100 });
+    assert.equal(r.allowed, true);
+  }
+  const blocked = checkRateLimit('1.2.3.4:/api/delivery-otp', { limit: 3, windowMs: 10_000, nowMs: t0 + 500 });
+  assert.equal(blocked.allowed, false);
+  assert.ok(blocked.retryAfterSec >= 1);
+
+  const afterWindow = checkRateLimit('1.2.3.4:/api/delivery-otp', { limit: 3, windowMs: 10_000, nowMs: t0 + 11_000 });
+  assert.equal(afterWindow.allowed, true);
 });

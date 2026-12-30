@@ -23,6 +23,9 @@ class ProductProvider extends ChangeNotifier {
   String search = '';
   String categoryId = '';
   String brand = '';
+  String sizeFilter = '';
+  String colorFilter = '';
+  bool inStockOnly = false;
   double? minPrice;
   double? maxPrice;
   ProductSort sortBy = ProductSort.featured;
@@ -56,11 +59,20 @@ class ProductProvider extends ChangeNotifier {
       final matchesCategory = categoryId.isEmpty || p.categoryId == categoryId;
       final matchesBrand =
           brand.isEmpty || p.brand.toLowerCase() == brand.toLowerCase();
+      final matchesSize = sizeFilter.isEmpty || p.sizes.contains(sizeFilter);
+      final matchesColor = colorFilter.isEmpty ||
+          p.colors.any(
+            (c) => c.toLowerCase() == colorFilter.toLowerCase(),
+          );
+      final matchesStock = !inStockOnly || p.stock > 0;
       final matchesMin = minPrice == null || p.price >= minPrice!;
       final matchesMax = maxPrice == null || p.price <= maxPrice!;
       return matchesText &&
           matchesCategory &&
           matchesBrand &&
+          matchesSize &&
+          matchesColor &&
+          matchesStock &&
           matchesMin &&
           matchesMax;
     }).toList();
@@ -362,6 +374,21 @@ class ProductProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSizeFilter(String value) {
+    sizeFilter = value;
+    notifyListeners();
+  }
+
+  void setColorFilter(String value) {
+    colorFilter = value;
+    notifyListeners();
+  }
+
+  void setInStockOnly(bool value) {
+    inStockOnly = value;
+    notifyListeners();
+  }
+
   void setPriceRange(double? min, double? max) {
     minPrice = min;
     maxPrice = max;
@@ -377,6 +404,9 @@ class ProductProvider extends ChangeNotifier {
     search = '';
     categoryId = '';
     brand = '';
+    sizeFilter = '';
+    colorFilter = '';
+    inStockOnly = false;
     minPrice = null;
     maxPrice = null;
     sortBy = ProductSort.featured;

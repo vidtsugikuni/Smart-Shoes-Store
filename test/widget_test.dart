@@ -9,13 +9,17 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_shoe_store/admin/admin_dashboard_screen.dart';
 import 'package:smart_shoe_store/admin/admin_delivery_screen.dart';
+import 'package:smart_shoe_store/admin/admin_inventory_screen.dart';
 import 'package:smart_shoe_store/admin/admin_orders_screen.dart';
+import 'package:smart_shoe_store/admin/admin_payments_screen.dart';
+import 'package:smart_shoe_store/admin/admin_reports_screen.dart';
 import 'package:smart_shoe_store/config/theme.dart';
 import 'package:smart_shoe_store/core/constants/app_constants.dart';
 import 'package:smart_shoe_store/core/constants/delivery_constants.dart';
 import 'package:smart_shoe_store/core/constants/payment_methods.dart';
 import 'package:smart_shoe_store/core/errors/app_exception.dart';
 import 'package:smart_shoe_store/driver/driver_dashboard_screen.dart';
+import 'package:smart_shoe_store/localization/app_strings.dart';
 import 'package:smart_shoe_store/models/app_user.dart';
 import 'package:smart_shoe_store/models/category.dart';
 import 'package:smart_shoe_store/models/delivery_address.dart';
@@ -28,6 +32,7 @@ import 'package:smart_shoe_store/providers/auth_provider.dart';
 import 'package:smart_shoe_store/providers/cart_provider.dart';
 import 'package:smart_shoe_store/providers/category_provider.dart';
 import 'package:smart_shoe_store/providers/delivery_provider.dart';
+import 'package:smart_shoe_store/providers/locale_provider.dart';
 import 'package:smart_shoe_store/providers/order_provider.dart';
 import 'package:smart_shoe_store/providers/product_provider.dart';
 import 'package:smart_shoe_store/providers/theme_provider.dart';
@@ -41,6 +46,7 @@ import 'package:smart_shoe_store/screens/customer/order_tracking_screen.dart';
 import 'package:smart_shoe_store/screens/customer/orders_screen.dart';
 import 'package:smart_shoe_store/screens/customer/product_detail_screen.dart';
 import 'package:smart_shoe_store/screens/customer/profile_screen.dart';
+import 'package:smart_shoe_store/screens/customer/wishlist_screen.dart';
 import 'package:smart_shoe_store/screens/onboarding/onboarding_screen.dart';
 import 'package:smart_shoe_store/services/location_service.dart';
 import 'package:smart_shoe_store/services/storage_service.dart';
@@ -61,6 +67,7 @@ Widget _wrapWithProviders(
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider),
+      ChangeNotifierProvider<LocaleProvider>.value(value: LocaleProvider()),
       ChangeNotifierProvider<AuthProvider>.value(
         value: auth ?? AuthProvider(listenToAuth: false),
       ),
@@ -1753,6 +1760,132 @@ void main() {
         find.textContaining('Driver GPS tracking has been stopped for privacy'),
         findsOneWidget,
       );
+    });
+
+    test(
+        'LocaleProvider and ProductProvider support EN/KH and size/color/stock filters',
+        () {
+      final locale = LocaleProvider();
+      expect(locale.isKhmer, isFalse);
+      expect(AppStrings.translate('en', 'wishlist'), 'Wishlist');
+      locale.setLanguage('km');
+      expect(locale.isKhmer, isTrue);
+      expect(AppStrings.translate('km', 'wishlist'), 'បញ្ជីចូលចិត្ត');
+
+      final products = ProductProvider(enableFirebase: false)
+        ..loadDemoProducts();
+      products.products[0] = products.products[0].copyWith(stock: 0);
+      products.setInStockOnly(true);
+      expect(products.filtered.every((p) => p.stock > 0), isTrue);
+
+      products.clearFilters();
+      products.setSizeFilter('42');
+      expect(products.filtered.every((p) => p.sizes.contains('42')), isTrue);
+
+      products.clearFilters();
+      products.setColorFilter('Black');
+      expect(
+        products.filtered.every(
+          (p) => p.colors.any((c) => c.toLowerCase() == 'black'),
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('WishlistScreen displays saved items and adds to cart',
+        (tester) async {
+      final products = ProductProvider(enableFirebase: false)
+        ..loadDemoProducts();
+      final shoe = products.products.first.copyWith(images: const [], stock: 5);
+      products.products[0] = shoe;
+      final auth = AuthProvider(listenToAuth: false)
+        ..profile = AppUser(
+          id: 'u_wish',
+          name: 'Dara',
+          email: 'dara@example.com',
+          phone: '012-111-222',
+          favoriteIds: [shoe.id],
+          createdAt: DateTime.utc(2026, 1, 1),
+        );
+      final cart = CartProvider(enableFirebase: false);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          const WishlistScreen(),
+          auth: auth,
+          products: products,
+          cart: cart,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(shoe.name), findsOneWidget);
+      await tester.tap(find.text('Add to Cart'));
+      await tester.pump();
+      expect(cart.count, 1);
+    });
+
+    testWidgets(
+        'Admin Inventory, Payments, and Reports screens render live KPIs',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 960);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final products = ProductProvider(enableFirebase: false)
+        ..loadDemoProducts();
+      products.products =
+          products.products.map((p) => p.copyWith(images: const [])).toList();
+      final orders = OrderProvider(enableFirebase: false)
+        ..orders = [
+          StoreOrder(
+            id: 'SSS-RPT1',
+            userId: 'c1',
+            customerName: 'Sokha',
+            phone: '012-333-444',
+            address: 'Phnom Penh',
+            items: const [
+              OrderItem(
+                productId: 'p1',
+                name: 'Air Pulse Violet',
+                image: '',
+                price: 120.0,
+                size: '41',
+                color: 'Purple',
+                quantity: 1,
+              ),
+            ],
+            subtotal: 120.0,
+            deliveryFee: 0.0,
+            discount: 0.0,
+            total: 120.0,
+            status: 'Delivered',
+            deliveryStatus: 'Delivered',
+            paymentMethod: PaymentMethods.aba.title,
+            paymentStatus: 'Paid',
+            createdAt: DateTime.now(),
+          ),
+        ];
+
+      await tester.pumpWidget(
+        _wrapWithProviders(const AdminInventoryScreen(), products: products),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Inventory Management'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(const AdminPaymentsScreen(), orders: orders),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Payment Management'), findsOneWidget);
+      expect(find.text('Order #SSS-RPT1'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(const AdminReportsScreen(), orders: orders),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Business & Delivery Reports'), findsOneWidget);
+      expect(find.text('Air Pulse Violet'), findsOneWidget);
     });
   });
 }

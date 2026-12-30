@@ -6,6 +6,7 @@ import {
 } from './lib/delivery_core.js';
 import { createFirestoreDeliveryStore } from './lib/delivery_firestore.js';
 import { verifyFirebaseUser } from './lib/firebase_verify.js';
+import { checkRateLimit, getClientIp } from './lib/rate_limit.js';
 import {
   applyCorsHeaders,
   extractBearerToken,
@@ -85,6 +86,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== 'POST') {
     res.writeHead(405, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Method not allowed. Use POST.' }));
+    return;
+  }
+
+  const rate = checkRateLimit(`${getClientIp(req)}:${urlPath}`, { limit: 60, windowMs: 60_000 });
+  if (!rate.allowed) {
+    res.writeHead(429, {
+      'Content-Type': 'application/json',
+      'Retry-After': String(rate.retryAfterSec),
+    });
+    res.end(JSON.stringify({ error: 'Too many requests. Please slow down and try again.' }));
     return;
   }
 

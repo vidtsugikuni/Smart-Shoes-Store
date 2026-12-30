@@ -4,15 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../localization/app_strings.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/locale_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/seed_service.dart';
 import '../../services/storage_service.dart';
 import '../../widgets/shoe_image.dart';
 import 'addresses_screen.dart';
-import 'product_detail_screen.dart';
+import 'wishlist_screen.dart';
 
 /// Customer Profile Screen with User Info, Order History link, Favorites, Settings, and Logout.
 class ProfileScreen extends StatefulWidget {
@@ -310,70 +312,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _showFavoritesSheet() async {
-    final auth = context.read<AuthProvider>();
-    final products = context.read<ProductProvider>().products;
-    final favs =
-        products.where((p) => auth.favoriteIds.contains(p.id)).toList();
-
-    await showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Saved Favorites (${favs.length})',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            if (favs.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: Text('No favorite shoes saved yet.'),
-                ),
-              )
-            else
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: favs.length,
-                  itemBuilder: (_, i) {
-                    final shoe = favs[i];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.tint(context),
-                        child:
-                            const Icon(Icons.favorite, color: AppColors.error),
-                      ),
-                      title: Text(shoe.name),
-                      subtitle: Text(
-                          '${shoe.brand} • \$${shoe.price.toStringAsFixed(2)}'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ProductDetailScreen(product: shoe),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -529,12 +467,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ListTile(
                       leading: const Icon(Icons.favorite_border_rounded,
                           color: AppColors.primary),
-                      title: const Text('Saved Favorites'),
+                      title: Text(AppStrings.of(context, 'saved_favorites')),
                       subtitle: Text(
                         '${auth.favoriteIds.length} favorite pairs saved',
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: _showFavoritesSheet,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const WishlistScreen(),
+                        ),
+                      ),
                     ),
                     if (auth.isDriver) ...[
                       const Divider(height: 1),
@@ -600,6 +542,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                     ),
+                    Builder(
+                      builder: (context) {
+                        LocaleProvider? localeProvider;
+                        try {
+                          localeProvider = context.watch<LocaleProvider>();
+                        } catch (_) {
+                          localeProvider = null;
+                        }
+                        if (localeProvider == null) {
+                          return const SizedBox.shrink();
+                        }
+                        return Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(
+                                Icons.language_rounded,
+                                color: AppColors.primary,
+                              ),
+                              title: Text(AppStrings.of(context, 'language')),
+                              subtitle: Text(localeProvider.displayName),
+                              trailing: SegmentedButton<String>(
+                                segments: const [
+                                  ButtonSegment(value: 'en', label: Text('EN')),
+                                  ButtonSegment(
+                                      value: 'km', label: Text('ខ្មែរ')),
+                                ],
+                                selected: {localeProvider.languageCode},
+                                onSelectionChanged: (set) =>
+                                    localeProvider?.setLanguage(set.first),
+                              ),
+                            ),
+                            const Divider(height: 1),
+                          ],
+                        );
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.help_outline_rounded,
+                        color: AppColors.primary,
+                      ),
+                      title: Text(AppStrings.of(context, 'help_support')),
+                      subtitle: const Text(
+                        'Delivery help, KHQR support & sizing info',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('M3 Shoes Store Support'),
+                          content: const Text(
+                            '• Delivery Zones: Phnom Penh (\$1.50), Nearby (\$2.50), Provinces (\$3.00). Free on orders \$80+.\n'
+                            '• Payments: Cash On Delivery, ABA KHQR, ACLEDA KHQR.\n'
+                            '• Delivery OTP: Generate your 6-digit code in Order Tracking and share only when your shoes arrive.\n'
+                            '• Need help? Report an issue directly inside Order Tracking.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
                     SwitchListTile(
                       secondary: const Icon(Icons.notifications_outlined,
                           color: AppColors.primary),

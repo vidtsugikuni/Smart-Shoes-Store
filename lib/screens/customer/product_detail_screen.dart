@@ -69,6 +69,83 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  void _showSizeGuideDialog() {
+    const rows = [
+      ('37', '5', '4.5', '23.5 cm'),
+      ('38', '6', '5', '24.0 cm'),
+      ('39', '6.5', '5.5', '24.5 cm'),
+      ('40', '7', '6', '25.0 cm'),
+      ('41', '8', '7', '26.0 cm'),
+      ('42', '8.5', '7.5', '26.5 cm'),
+      ('43', '9.5', '8.5', '27.5 cm'),
+      ('44', '10', '9', '28.0 cm'),
+      ('45', '11', '10', '29.0 cm'),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Shoe Size Guide (EU / US / UK / CM)'),
+        content: SizedBox(
+          width: 360,
+          child: SingleChildScrollView(
+            child: Table(
+              border: TableBorder.all(
+                color: AppColors.outline(context),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              children: [
+                const TableRow(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('EU',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('US',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('UK',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('Foot',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+                ...rows.map(
+                  (r) => TableRow(
+                    children: [
+                      Padding(
+                          padding: const EdgeInsets.all(8), child: Text(r.$1)),
+                      Padding(
+                          padding: const EdgeInsets.all(8), child: Text(r.$2)),
+                      Padding(
+                          padding: const EdgeInsets.all(8), child: Text(r.$3)),
+                      Padding(
+                          padding: const EdgeInsets.all(8), child: Text(r.$4)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openImageZoom(String imageUrl) {
     if (imageUrl.trim().isEmpty) return;
     showDialog<void>(
@@ -525,13 +602,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         const SizedBox(height: 20),
 
                         // Size Selection
-                        Text(
-                          'Select Size (EU)',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.ink(context),
-                          ),
+                        Row(
+                          children: [
+                            Text(
+                              'Select Size (EU)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                                color: AppColors.ink(context),
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton.icon(
+                              onPressed: _showSizeGuideDialog,
+                              icon: const Icon(Icons.straighten_rounded,
+                                  size: 16),
+                              label: const Text('Size Guide'),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 10),
                         Wrap(

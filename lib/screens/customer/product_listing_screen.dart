@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/product_provider.dart';
@@ -61,6 +62,9 @@ class _ProductListingScreenState extends State<ProductListingScreen> {
       (provider.maxPrice ?? maxAllowed).clamp(0, maxAllowed),
     );
     ProductSort sort = provider.sortBy;
+    String selectedSize = provider.sizeFilter;
+    String selectedColor = provider.colorFilter;
+    bool inStockOnly = provider.inStockOnly;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -71,99 +75,166 @@ class _ProductListingScreenState extends State<ProductListingScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Text(
-                    'Filter & Sort',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () {
-                      provider.clearFilters();
-                      _searchController.clear();
-                      Navigator.pop(ctx);
-                    },
-                    child: const Text('Reset All'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Price Range: ${Formatters.currency(range.start)} - ${Formatters.currency(range.end)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              RangeSlider(
-                values: range,
-                min: 0,
-                max: maxAllowed,
-                divisions: 20,
-                activeColor: AppColors.primary,
-                labels: RangeLabels(
-                  Formatters.currency(range.start),
-                  Formatters.currency(range.end),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Filter & Sort',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        provider.clearFilters();
+                        _searchController.clear();
+                        Navigator.pop(ctx);
+                      },
+                      child: const Text('Reset All'),
+                    ),
+                  ],
                 ),
-                onChanged: (values) => setModalState(() => range = values),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Sort By',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _sortChip(
-                    'Featured',
-                    ProductSort.featured,
-                    sort,
-                    (s) => setModalState(() => sort = s),
+                const SizedBox(height: 12),
+                Text(
+                  'Price Range: ${Formatters.currency(range.start)} - ${Formatters.currency(range.end)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                RangeSlider(
+                  values: range,
+                  min: 0,
+                  max: maxAllowed,
+                  divisions: 20,
+                  activeColor: AppColors.primary,
+                  labels: RangeLabels(
+                    Formatters.currency(range.start),
+                    Formatters.currency(range.end),
                   ),
-                  _sortChip(
-                    'Price: Low to High',
-                    ProductSort.priceLowToHigh,
-                    sort,
-                    (s) => setModalState(() => sort = s),
-                  ),
-                  _sortChip(
-                    'Price: High to Low',
-                    ProductSort.priceHighToLow,
-                    sort,
-                    (s) => setModalState(() => sort = s),
-                  ),
-                  _sortChip(
-                    'Top Rated',
-                    ProductSort.topRated,
-                    sort,
-                    (s) => setModalState(() => sort = s),
-                  ),
-                  _sortChip(
-                    'Newest',
-                    ProductSort.newest,
-                    sort,
-                    (s) => setModalState(() => sort = s),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              ElevatedButton(
-                onPressed: () {
-                  provider.setPriceRange(
-                    range.start <= 0 ? null : range.start,
-                    range.end >= maxAllowed ? null : range.end,
-                  );
-                  provider.setSortBy(sort);
-                  Navigator.pop(ctx);
-                },
-                child: const Text('Apply Filters'),
-              ),
-            ],
+                  onChanged: (values) => setModalState(() => range = values),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'EU Size',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: AppConstants.defaultSizes.map((s) {
+                    final active = selectedSize == s;
+                    return ChoiceChip(
+                      label: Text(
+                        s,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: active ? Colors.white : AppColors.ink(context),
+                        ),
+                      ),
+                      selected: active,
+                      showCheckmark: false,
+                      onSelected: (_) => setModalState(
+                        () => selectedSize = active ? '' : s,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Color',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: AppConstants.defaultColors.map((c) {
+                    final active = selectedColor == c;
+                    return ChoiceChip(
+                      label: Text(
+                        c,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: active ? Colors.white : AppColors.ink(context),
+                        ),
+                      ),
+                      selected: active,
+                      showCheckmark: false,
+                      onSelected: (_) => setModalState(
+                        () => selectedColor = active ? '' : c,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('In Stock Only'),
+                  value: inStockOnly,
+                  onChanged: (v) => setModalState(() => inStockOnly = v),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Sort By',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _sortChip(
+                      'Featured',
+                      ProductSort.featured,
+                      sort,
+                      (s) => setModalState(() => sort = s),
+                    ),
+                    _sortChip(
+                      'Price: Low to High',
+                      ProductSort.priceLowToHigh,
+                      sort,
+                      (s) => setModalState(() => sort = s),
+                    ),
+                    _sortChip(
+                      'Price: High to Low',
+                      ProductSort.priceHighToLow,
+                      sort,
+                      (s) => setModalState(() => sort = s),
+                    ),
+                    _sortChip(
+                      'Top Rated',
+                      ProductSort.topRated,
+                      sort,
+                      (s) => setModalState(() => sort = s),
+                    ),
+                    _sortChip(
+                      'Newest',
+                      ProductSort.newest,
+                      sort,
+                      (s) => setModalState(() => sort = s),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                ElevatedButton(
+                  onPressed: () {
+                    provider.setPriceRange(
+                      range.start <= 0 ? null : range.start,
+                      range.end >= maxAllowed ? null : range.end,
+                    );
+                    provider.setSizeFilter(selectedSize);
+                    provider.setColorFilter(selectedColor);
+                    provider.setInStockOnly(inStockOnly);
+                    provider.setSortBy(sort);
+                    Navigator.pop(ctx);
+                  },
+                  child: const Text('Apply Filters'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

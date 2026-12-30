@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../core/constants/payment_methods.dart';
 import '../providers/auth_provider.dart';
 import '../providers/category_provider.dart';
+import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/theme_provider.dart';
@@ -315,6 +316,39 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   ),
                   value: themeProvider.isDark,
                   onChanged: themeProvider.setDark,
+                ),
+              ),
+            );
+          },
+        ),
+        Builder(
+          builder: (context) {
+            LocaleProvider? localeProvider;
+            try {
+              localeProvider = context.watch<LocaleProvider>();
+            } catch (_) {
+              localeProvider = null;
+            }
+            if (localeProvider == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.language_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text('Language / ភាសា'),
+                  subtitle: Text(localeProvider.displayName),
+                  trailing: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'en', label: Text('EN')),
+                      ButtonSegment(value: 'km', label: Text('ខ្មែរ')),
+                    ],
+                    selected: {localeProvider.languageCode},
+                    onSelectionChanged: (s) =>
+                        localeProvider?.setLanguage(s.first),
+                  ),
                 ),
               ),
             );

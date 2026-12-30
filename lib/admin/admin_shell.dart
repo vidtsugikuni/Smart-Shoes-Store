@@ -13,8 +13,11 @@ import 'admin_categories_screen.dart';
 import 'admin_customers_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'admin_delivery_screen.dart';
+import 'admin_inventory_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_payments_screen.dart';
 import 'admin_products_screen.dart';
+import 'admin_reports_screen.dart';
 import 'admin_settings_screen.dart';
 
 class _AdminNavItem {
@@ -63,6 +66,16 @@ class _AdminShellState extends State<AdminShell> {
       activeIcon: Icons.receipt_long_rounded,
     ),
     _AdminNavItem(
+      label: 'Inventory',
+      icon: Icons.warehouse_outlined,
+      activeIcon: Icons.warehouse_rounded,
+    ),
+    _AdminNavItem(
+      label: 'Payments',
+      icon: Icons.payments_outlined,
+      activeIcon: Icons.payments_rounded,
+    ),
+    _AdminNavItem(
       label: 'Deliveries',
       icon: Icons.local_shipping_outlined,
       activeIcon: Icons.local_shipping_rounded,
@@ -71,6 +84,11 @@ class _AdminShellState extends State<AdminShell> {
       label: 'Customers',
       icon: Icons.people_outline_rounded,
       activeIcon: Icons.people_rounded,
+    ),
+    _AdminNavItem(
+      label: 'Reports',
+      icon: Icons.bar_chart_outlined,
+      activeIcon: Icons.bar_chart_rounded,
     ),
     _AdminNavItem(
       label: 'Settings',
@@ -86,8 +104,11 @@ class _AdminShellState extends State<AdminShell> {
         const AdminProductsScreen(),
         const AdminCategoriesScreen(),
         const AdminOrdersScreen(),
+        const AdminInventoryScreen(),
+        const AdminPaymentsScreen(),
         const AdminDeliveryScreen(),
         const AdminCustomersScreen(),
+        const AdminReportsScreen(),
         const AdminSettingsScreen(),
       ];
 
