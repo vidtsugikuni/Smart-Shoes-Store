@@ -78,7 +78,7 @@ Small and medium footwear retailers commonly rely on chat messages, paper receip
 | **State & Routing** | `provider` (`Auth`, `Product`, `Category`, `Cart`, `Order`, `Delivery`, `Theme`, `Locale`), `go_router` |
 | **Database & Hosting** | Firebase Authentication, Cloud Firestore (Spark Free), Firebase Hosting |
 | **Trusted Backend** | Node.js serverless API on **Vercel Hobby Free** (`cloudinary_signer/`) with Firebase Admin SDK & per-IP rate limiting |
-| **Media Storage** | **Cloudinary Free** (`Cydd`) via authenticated SHA-1 signed uploads & deletes |
+| **Media Storage** | **Cloudinary Free** (`bgfxrpxs`) via authenticated SHA-1 signed uploads & deletes |
 | **Maps, GPS & QR** | `flutter_map`, `latlong2` (OpenStreetMap / CARTO Voyager), `geolocator`, `url_launcher`, `qr_flutter`, `fl_chart` |
 
 ---
