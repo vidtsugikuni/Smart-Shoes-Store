@@ -4,59 +4,69 @@
   <img src="assets/images/app_logo.png" alt="M3 Shoes Store Logo" width="128" />
 </p>
 
-A full-stack **Mobile E-Commerce and Inventory Management System** built with **Flutter 3.x**, **Dart**, **Provider**, **Material Design 3**, and **Firebase** (Authentication, Cloud Firestore, Firebase Storage, and Firebase Hosting). The repository delivers both the **Customer Mobile/Web Storefront** and the **Admin Web Dashboard** from one clean-architecture codebase.
+A full-stack **Mobile-Based Shoe Ordering, Inventory, and Delivery Management System** built with **Flutter 3.x**, **Dart**, **Provider**, **Material Design 3**, **Firebase** (Authentication, Cloud Firestore, Firebase Hosting), **Cloudinary Free** (signed media uploads), and a **Node.js / Vercel Hobby** trusted backend. One clean-architecture codebase powers the **Customer Mobile & Web Storefront**, the **Admin Web Dashboard**, and the **Delivery Driver Application**.
 
 ---
 
 ## 1. Project Overview
 
-**M3 Shoes Store** (*Smart Shoe Store — Step in Style*) enables footwear retailers to sell shoes online across Android, iOS, and Web while keeping inventory, pricing, customer orders, and local Cambodian bank transfers synchronized in real time via Cloud Firestore.
+**M3 Shoes Store** (*Smart Shoe Store — Step in Style*) enables footwear retailers in Cambodia to sell sneakers across Android, iOS, and Web while keeping inventory, pricing, KHQR bank transfers, Cambodia delivery zones, live driver GPS tracking, and 6-digit OTP delivery confirmation synchronized in real time via Cloud Firestore.
 
 - **Primary Brand Color:** `#6C3EF4` (Purple)
 - **Secondary Accent:** `#8E5CFF` (Violet)
 - **Light Background:** `#F8F6FF` | **Dark Mode Background:** `#0F0B1E`
+- **Languages:** English (`EN`) and Khmer (`ខ្មែរ`) switcher + full Khmer Unicode address support
 
 ---
 
 ## 2. Problem Statement
 
-Small and medium shoe retailers commonly rely on chat messages, paper receipts, or manual spreadsheets to track stock and customer orders. This causes:
+Small and medium footwear retailers commonly rely on chat messages, paper receipts, or disconnected spreadsheets to track stock, payments, and couriers. This leads to:
 
-1. **Overselling & Stock Mismatches:** Sizes and quantities are not decremented atomically when orders are placed.
-2. **Slow Order & Payment Verification:** Customers cannot easily track order progress or submit structured transfer references for **ABA Bank** and **ACLEDA Bank** KHQR payments.
-3. **Disconnected Storefront & Inventory Tools:** Updating prices, photos, categories, and order statuses requires separate systems instead of one unified real-time platform.
+1. **Overselling & Stock Mismatches:** Quantities are not decremented atomically at checkout or cleanly restored on cancellation.
+2. **Unverified Bank Transfers:** Customers lack structured **ABA Bank** and **ACLEDA Bank** KHQR checkout with clear `Awaiting Verification` → `Paid` admin review.
+3. **Opaque Local Deliveries:** Customers cannot save structured Cambodia addresses, track live courier locations, or confirm parcel receipt securely with a single-use OTP.
 
 ---
 
 ## 3. Project Objectives
 
-1. Build a responsive **Material Design 3** mobile and web shoe shopping application with Light Mode and Dark Mode.
-2. Provide **atomic inventory control** during checkout and valid order cancellation using Cloud Firestore transactions.
-3. Support **Cash On Delivery (COD)** as well as **ABA Bank** and **ACLEDA Bank** KHQR checkout with manual administrator verification.
-4. Provide a role-protected **Flutter Web Admin Dashboard** with sales charts, low-stock alerts, product/category management, Firebase Storage image uploads, and order fulfillment tools.
-5. Enforce strict **role-based security rules** in Cloud Firestore and Firebase Storage.
+1. Deliver a responsive **Material Design 3** Customer App, Admin Web Dashboard, and Delivery Driver App with Light/Dark themes and English/Khmer support.
+2. Guarantee **atomic inventory control** during checkout and valid cancellations using Cloud Firestore transactions.
+3. Support **Cash On Delivery (COD)**, **ABA Bank KHQR**, and **ACLEDA Bank KHQR** with USD/KHR conversion and strict manual admin verification.
+4. Provide a real-world **Delivery Management System** with Cambodia addresses, configurable delivery zones, 11-step status workflow with audit history, foreground GPS tracking, and backend-verified 6-digit delivery OTPs.
+5. Enforce strict **role-based access control** (`customer`, `driver`, `admin`) across Flutter routing, Cloud Firestore rules, and the Node.js Vercel backend.
 
 ---
 
 ## 4. Main Features
 
 ### Customer Application (Android, iOS & Web)
-- **Splash & Onboarding:** Branded logo animation and 4-slide store introduction.
-- **Authentication & Guest Mode:** Email/Password registration, Login with **Remember Me** and **Forgot Password**, plus **Browse Store as Guest**.
-- **Home & Discovery:** Search bar, auto-playing promotional banner slider, accepted payments strip, Categories strip, **Shop by Brand** filter chips, New Arrivals, Popular Products, and Featured grid.
-- **Catalog Search & Filtering:** Keyword search, Category filter, Brand filter, Price range filter, and Sorting (`Featured`, `Price Low-High`, `Price High-Low`, `Top Rated`, `Newest`).
-- **Product Detail:** Multi-image gallery with **tap-to-zoom** (`InteractiveViewer`), EU size & color selection, live stock badges, customer reviews (read & submit), **You Might Also Like** recommendations, **Add to Cart**, and **Buy Now**.
-- **Shopping Cart & Rewards:** Stock-capped quantity stepper, Firestore cart sync, and live progress bar toward **FREE Shipping (\$80+)** and **10% VIP Discount (\$150+)**.
-- **Checkout & Promo Codes:** Shipping validation, promo codes (`STEP10`, `FREESHIP`, `SMART20`), duplicate-submission protection, and selectable **Cash On Delivery**, **ABA Bank (KHQR / ABA Pay)**, and **ACLEDA Bank (KHQR / ToanChet)** with USD/KHR conversion and reference submission.
-- **Order Tracking & Profile:** 4-step fulfillment timeline (`Pending` → `Processing` → `Shipping` → `Delivered`), **Cancel Pending Order** (with automatic stock restoration), **Buy Again**, Profile editor, Saved Favorites, and **Dark Mode** switch.
+- **Splash, Onboarding & Auth:** Animated splash, 4-slide onboarding, Email/Password Register & Login with **Remember Me**, **Forgot Password**, and **Guest Browsing**.
+- **Discovery & Filtering:** Search bar, promotional banner slider, Categories, **Shop by Brand**, New Arrivals, Popular & Featured shoes, plus filters by **Category, Brand, EU Size, Color, Price Range, In-Stock Only**, and Sort (`Featured`, `Price`, `Top Rated`, `Newest`).
+- **Product Details:** Swipeable multi-image gallery with **tap-to-zoom**, EU/US/UK/CM **Size Guide**, EU size & color chips, live stock badges, customer reviews, related products, **Add to Cart**, and **Buy Now**.
+- **Wishlist & Shopping Cart:** Firestore-synced dedicated **Wishlist Screen**, stock-capped cart quantities, free shipping progress (**\$80+**), 10% VIP discount (**\$150+**), and promo codes (`STEP10`, `FREESHIP`, `SMART20`).
+- **Cambodia Addresses & 3-Step Checkout:** Manage Cambodia addresses (Province/City, Khan/District, Sangkat/Commune, Village, Street, House, Khmer text, GPS capture, and interactive `flutter_map` pin picker), configurable delivery zones (**Phnom Penh \$1.50**, **Nearby \$2.50**, **Other Provinces \$3.00**, Free **\$80+**), server-side quote verification (`/api/order-quote`), and **COD / ABA KHQR / ACLEDA KHQR** payment selection.
+- **Live Order Tracking & Delivery OTP:** Real-time `flutter_map` showing destination & live driver GPS markers, distance/ETA estimate, stale-location warning, assigned driver card (`Call Driver` shown only during active delivery), customer-only **6-digit Delivery OTP** generator, 11-step progress timeline, audit history, **Cancel Pending Order**, **Buy Again**, and **Report a Problem**.
+- **Profile & Preferences:** Cloudinary profile avatar upload/replace/remove, Delivery Addresses manager, Wishlist, Order History, **English / ខ្មែរ** language switcher, **Dark Mode**, and **Help & Support**.
+
+### Delivery Driver Application (`/#/driver`)
+- **Role-Protected Access:** Only users promoted to `role: "driver"` by an Administrator can access `/driver`; drivers can read only their assigned orders.
+- **Driver Dashboard:** **Online / Offline** switch, foreground GPS sharing indicator, 5 KPI cards (Today's Deliveries, Assigned, Active, Completed, COD Collected), and assigned orders list.
+- **Driver Order Detail:** Customer info, address & map, **Call Customer** (`tel:`), **Open Navigation** (Google Maps), clear **COD Amount to Collect** vs **Already Paid** alert, **Accept & Confirm Pickup**, **Start Delivery**, **Confirm Delivery (6-Digit Customer OTP + COD Confirmation)**, and **Report Failed Delivery**.
 
 ### Admin Web Dashboard (`/#/admin-login`)
-- **Role-Guarded Access:** Enforces `users/{uid}.role == 'admin'` in both `GoRouter` and Firestore rules.
-- **Analytics Overview:** KPI cards (Total Customers, Total Products, Total Orders, Total Revenue), 6-month `fl_chart` **Sales Analytics** & **Monthly Orders** charts, **Pending Bank Payments** alert banner, and **Low Stock Inventory Alerts** with one-click **+10 Stock** restock.
-- **Product Management:** Add/Edit/Delete products, multiple image uploads to **Firebase Storage** (JPG/JPEG/PNG/WebP ≤ 5 MB) with previews, replace/remove controls, upload progress indicator, plus external URL support.
-- **Category & Customer Management:** Category CRUD with live product counts; searchable customer directory with order counts.
-- **Order & Payment Management:** Update order status (`Pending` → `Processing` → `Shipping` → `Delivered` / `Cancelled` with stock restoration) and payment verification status (`Unpaid`, `Awaiting Verification`, `Paid`, `Refunded`).
-- **Settings & Security:** Live ABA & ACLEDA merchant account editor (`settings/payments`), secure **Change Password** & **Send Reset Email** tools, Dark Mode toggle, and one-click sample catalog seeder.
+10-section responsive portal strictly guarded by `users/{uid}.role == 'admin'`:
+1. **Dashboard:** KPI cards, 6-month `fl_chart` Sales & Monthly Orders charts, pending bank payment alerts, and low-stock quick restock.
+2. **Products:** Full CRUD, multiple Cloudinary signed image uploads (JPG/JPEG/PNG/WebP ≤ 5 MB) with previews, progress bars, replace/remove, orphan rollback, and external URL compatibility.
+3. **Categories:** CRUD with Cloudinary image uploads and live product counts.
+4. **Orders:** Search/filter across all 11 delivery statuses, status transitions, and payment verification.
+5. **Inventory:** Active SKU/unit KPIs, Low-Stock/Out-of-Stock filters, `+5` / `+10` quick restock, and exact stock editor.
+6. **Payments:** Reference search, pending ABA/ACLEDA verification queue (`Verify & Mark Paid`), refund tracking, and COD reconciliation.
+7. **Deliveries:** 6 delivery KPIs, assign/reassign drivers (blocks unpaid KHQR dispatch), reschedule failed deliveries, view map & audit logs, manage driver profiles & roles, **Settle COD**, and edit **Delivery Zones**.
+8. **Customers:** Searchable customer directory with order counts.
+9. **Reports:** Today / 7-Day / 30-Day / All-Time real Firestore revenue, top-selling products, payment breakdown, and delivery rates.
+10. **Settings:** Live ABA & ACLEDA merchant account editor, Dark Mode, English/Khmer language toggle, secure password rotation, and sample catalog seeder.
 
 ---
 
@@ -64,11 +74,12 @@ Small and medium shoe retailers commonly rely on chat messages, paper receipts, 
 
 | Layer | Technology |
 | :--- | :--- |
-| **Framework & Language** | Flutter 3.x (`3.50.1`), Dart (`3.14.0`), Material Design 3 |
-| **State Management** | `provider` (`AuthProvider`, `ProductProvider`, `CategoryProvider`, `CartProvider`, `OrderProvider`, `ThemeProvider`) |
-| **Routing** | `go_router` with declarative Customer & Admin role guards |
-| **Backend Services** | Firebase Authentication, Cloud Firestore, Firebase Storage, Firebase Hosting |
-| **Charts & Media** | `fl_chart`, `cached_network_image`, `image_picker`, `intl`, `uuid` |
+| **Framework & UI** | Flutter 3.x (`3.50.1`), Dart (`3.14.0`), Material Design 3 |
+| **State & Routing** | `provider` (`Auth`, `Product`, `Category`, `Cart`, `Order`, `Delivery`, `Theme`, `Locale`), `go_router` |
+| **Database & Hosting** | Firebase Authentication, Cloud Firestore (Spark Free), Firebase Hosting |
+| **Trusted Backend** | Node.js serverless API on **Vercel Hobby Free** (`cloudinary_signer/`) with Firebase Admin SDK & per-IP rate limiting |
+| **Media Storage** | **Cloudinary Free** (`Cydd`) via authenticated SHA-1 signed uploads & deletes |
+| **Maps, GPS & QR** | `flutter_map`, `latlong2` (OpenStreetMap / CARTO Voyager), `geolocator`, `url_launcher`, `qr_flutter`, `fl_chart` |
 
 ---
 
@@ -76,7 +87,7 @@ Small and medium shoe retailers commonly rely on chat messages, paper receipts, 
 
 ![System Architecture Diagram](docs/diagrams/01_system_architecture.png)
 
-Additional architecture, UML, ERD, Sequence, Activity, State, and DFD diagrams (editable `.drawio`, `.svg`, `.png`, and `.mmd`) are stored in [docs/diagrams/](docs/diagrams/).
+All 13 editable system, UML, ERD, Sequence, Activity, State, and DFD diagrams (`.drawio`, `.svg`, `.png`, `.mmd`) are in [docs/diagrams/](docs/diagrams/).
 
 ---
 
@@ -85,131 +96,122 @@ Additional architecture, UML, ERD, Sequence, Activity, State, and DFD diagrams (
 ```text
 smart_shoe_store/
 ├── assets/images/app_logo.png     # Official brand logo asset
+├── config/cloudinary.public.json  # Public (non-secret) Cloudinary Cloud Name & Vercel backend URL
 ├── lib/
 │   ├── main.dart                  # Firebase initialization & MultiProvider root
 │   ├── app.dart                   # MaterialApp.router with Light/Dark themeMode
-│   ├── config/                    # Material 3 themes & CloudinaryConfig (zero secrets)
-│   ├── core/
-│   │   ├── constants/             # AppColors, AppConstants, PaymentMethods (KHQR)
-│   │   ├── errors/                # AppException & Firebase error mapping
-│   │   └── widgets/               # GradientButton, EmptyState, SectionHeader
-│   ├── models/                    # AppUser, ShoeCategory, ShoeProduct, CartItem, StoreOrder
-│   ├── providers/                 # Auth, Category, Product, Cart, Order, Theme providers
-│   ├── routes/app_router.dart     # Role-guarded GoRouter navigation
-│   ├── services/                  # AuthService, FirestoreService, StorageService (Cloudinary), SeedService
-│   ├── screens/                   # Splash, Onboarding, Auth & Customer storefront screens
-│   ├── admin/                     # Admin Login, Shell, Dashboard, Products, Categories, Orders, Customers, Settings
+│   ├── config/                    # Material 3 themes & CloudinaryConfig
+│   ├── core/                      # AppColors, AppConstants, DeliveryConstants, PaymentMethods, AppException
+│   ├── localization/              # English & Khmer AppStrings dictionary
+│   ├── models/                    # AppUser, ShoeCategory, ShoeProduct, CartItem, StoreOrder, DeliveryAddress, DeliveryZone, DriverProfile, DeliveryRecord
+│   ├── providers/                 # Auth, Category, Product, Cart, Order, Delivery, Theme, Locale providers
+│   ├── routes/app_router.dart     # Customer, Driver & Admin role-guarded GoRouter
+│   ├── services/                  # AuthService, FirestoreService, StorageService, DeliveryService, LocationService, SeedService
+│   ├── screens/                   # Splash, Onboarding, Auth & Customer screens (Home, Listing, Detail, Wishlist, Cart, Checkout, Addresses, Orders, Live Tracking, Profile)
+│   ├── driver/                    # DriverDashboardScreen & DriverOrderDetailScreen
+│   ├── admin/                     # Admin Shell, Dashboard, Products, Categories, Orders, Inventory, Payments, Deliveries, Customers, Reports, Settings
 │   ├── widgets/                   # AppLogo, ProductCard, BannerSlider, BankPaymentDialog, StatusBadge, ThemeToggleButton
 │   └── utils/                     # Formatters, Validators, SampleData
-├── cloudinary_signer/             # Free-tier (Vercel/Render) Firebase-verified Cloudinary signer & delete backend
-├── test/widget_test.dart          # 30 automated unit & widget tests
-├── docs/                          # Diagrams, Final Report, Presentation, Defense Q&A, Manuals, Screenshots
-├── firestore.rules                # Cloud Firestore role-based & transaction security rules
-├── storage.rules                  # Reference Storage rules (production media uses Cloudinary Free)
-├── firebase.json                  # Hosting & Firestore configuration
+├── cloudinary_signer/             # Vercel Hobby Node.js backend (/api/health, /api/cloudinary-sign, /api/cloudinary-delete, /api/delivery-otp, /api/order-quote)
+├── test/widget_test.dart          # 44 automated Flutter unit & widget tests
+├── docs/                          # Final Report, 20-Slide Presentation, EN/KH Script, 13 Diagrams, Defense Q&A, Manuals, Screenshots
+├── firestore.rules                # Hardened Customer/Driver/Admin Firestore RBAC rules
+├── firestore.indexes.json         # Composite indexes for driver orders & live deliveries
 └── pubspec.yaml
 ```
 
 ---
 
-## 8. Installation Instructions
+## 8. Installation & Setup
 
 ### Prerequisites
 - Flutter 3.x & Dart 3.x (`flutter doctor -v`)
-- Android Studio (Android SDK) and/or Xcode (for iOS on macOS)
-- Google Chrome (for Flutter Web)
-- Firebase CLI (`npm install -g firebase-tools`) & FlutterFire CLI (`dart pub global activate flutterfire_cli`)
+- Android Studio (with JDK 21+ for release builds) and/or Xcode (macOS)
+- Node.js 18+, Firebase CLI (`firebase-tools`), and Vercel CLI (`vercel`)
 
-### Install Dependencies
+### 1. Clone & Install Dependencies
 ```bash
 git clone https://github.com/vidtsugikuni/Smart-Shoes-Store.git
 cd Smart-Shoes-Store
 flutter pub get
+cd cloudinary_signer && npm install && cd ..
 ```
 
----
+### 2. Firebase Setup (Spark Free Plan)
+```bash
+firebase login
+flutterfire configure --project=smart-shoe-store-92523 --platforms=android,ios,web
+firebase deploy --only firestore:rules,firestore:indexes --project smart-shoe-store-92523
+```
+*(Note: `lib/firebase_options.dart` is excluded via `.gitignore` and never committed.)*
 
-## 9. Firebase (Spark Free) & Cloudinary Setup
+### 3. Vercel Backend & Cloudinary Setup (Free Tiers — Zero Secrets in Flutter)
+Configure these 4 **Production** environment variables in Vercel (`m3-shoes-signer`):
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+- `FIREBASE_SERVICE_ACCOUNT_JSON` (Firebase Console → Project Settings → Service Accounts → Generate new private key)
 
-1. Authenticate and link your Firebase project (`smart-shoe-store-92523` on the **Spark Free plan** — no credit card required):
-   ```bash
-   firebase login
-   flutterfire configure --project=smart-shoe-store-92523 --platforms=android,ios,web
-   ```
-   *(Note: `lib/firebase_options.dart` is ignored in `.gitignore` so project-specific configuration stays outside public version control.)*
-2. Enable **Authentication (Email/Password)** and **Cloud Firestore** in Firebase Console, then deploy Firestore rules:
-   ```bash
-   firebase deploy --only firestore
-   ```
-3. **Cloudinary Free Plan + Secure Signer Backend (Zero Credit Card, Zero Secrets in Flutter):**
-   - Create a free account at [cloudinary.com](https://cloudinary.com/users/register_free) and note your **Cloud Name**, **API Key**, and **API Secret**.
-   - Deploy [`cloudinary_signer/`](cloudinary_signer/README.md) to **Vercel Hobby Free** (no credit card) or **Render Free** with environment variables `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `FIREBASE_SERVICE_ACCOUNT_JSON`.
-   - Run Flutter with your public Cloud Name and signer HTTPS URL:
-     ```bash
-     flutter run -d chrome \
-       --dart-define=CLOUDINARY_CLOUD_NAME=your_cloud_name \
-       --dart-define=CLOUDINARY_SIGNER_URL=https://your-signer.vercel.app
-     ```
-4. Create an administrator account by registering a user and setting `role: "admin"` on `users/{uid}` in Cloud Firestore Console (self-registration enforces `role: "customer"`).
+Then deploy the backend:
+```bash
+cd cloudinary_signer
+vercel --prod
+curl -s https://m3-shoes-signer.vercel.app/api/health
+```
+Public client config lives in `config/cloudinary.public.json` (contains only the public Cloud Name and backend HTTPS URL — never API secrets).
 
 ---
 
-## 10. Database Structure
+## 9. Database Structure (Cloud Firestore)
 
-Cloud Firestore collections and subcollections implemented in the project:
-
-| Path | Purpose | Key Fields |
+| Path | Purpose | Access Rule |
 | :--- | :--- | :--- |
-| `users/{uid}` | Customer & Admin profiles | `name`, `email`, `phone`, `role`, `address`, `photoUrl`, `photoPublicId`, `favoriteIds[]` *(embedded)*, `totalOrders`, `createdAt` |
-| `categories/{categoryId}` | Footwear categories | `name`, `icon`, `imageUrl`, `imagePublicId`, `description`, `sortOrder`, `active` |
-| `products/{productId}` | Shoe catalog & inventory | `name`, `description`, `brand`, `categoryId`, `price`, `originalPrice`, `images[]`, `imagePublicIds{}` *(Cloudinary IDs)*, `sizes[]`, `colors[]`, `stock`, `rating`, `reviewCount`, `reviews[]` *(embedded)*, `isNewArrival`, `isPopular`, `featured`, `active` |
-| `cart/{uid}/items/{itemKey}` | Per-user synced cart *(subcollection)* | `productId`, `productName`, `brand`, `image`, `price`, `size`, `color`, `quantity`, `updatedAt` |
-| `orders/{orderId}` | Customer orders & payments | `userId`, `customerName`, `phone`, `address`, `items[]` *(embedded)*, `subtotal`, `deliveryFee`, `discount`, `total`, `status`, `paymentMethod`, `paymentStatus`, `paymentReference`, `createdAt`, `updatedAt` |
-| `settings/payments` | Store ABA & ACLEDA KHQR config | `abaAccountName`, `abaAccountNumber`, `abaKhqrId`, `acledaAccountName`, `acledaAccountNumber`, `acledaKhqrId`, `updatedAt` |
-
-Cloudinary managed folder paths (signed via `cloudinary_signer/` after Firebase Auth + Firestore role verification):
-- `m3_shoes_store/products/{productId}/{assetId}` (public CDN read, **admin-only** signed upload & delete, JPG/PNG/WebP ≤ 5 MB)
-- `m3_shoes_store/categories/{categoryId}/{assetId}` (public CDN read, **admin-only** signed upload & delete, JPG/PNG/WebP ≤ 5 MB)
-- `m3_shoes_store/users/{userId}/profile/{assetId}` (**owner or admin** signed upload & delete, JPG/PNG/WebP ≤ 5 MB)
+| `users/{uid}` | Customer, Driver & Admin profiles | Owner or Admin read; self-signup forced to `role: "customer"`; only Admin can assign `driver`/`admin`. |
+| `users/{uid}/addresses/{id}` | Saved Cambodia/Khmer delivery addresses | Strictly private to owning customer or Admin. |
+| `categories/{id}` | Shoe categories | Public read; Admin write. |
+| `products/{id}` | Catalog, stock, reviews & `imagePublicIds` | Active public read; Admin CRUD; bounded atomic stock updates at checkout/cancellation. |
+| `cart/{uid}/items/{key}` | Synced customer shopping cart | Owner or Admin only. |
+| `orders/{id}` | Orders, KHQR refs, delivery fields & `statusHistory` | Owner, Admin, or **assigned Driver only**; strict forward transitions; drivers cannot mark `Delivered` directly. |
+| `drivers/{driverId}` | Driver fleet, availability, COD balances & last GPS | **Admin and owning Driver only** (customers never read `drivers/{id}`). |
+| `deliveries/{orderId}` | Live tracking doc (purges GPS on completion/cancel) | Owner, Admin, or assigned Driver only; GPS writes allowed only during `Picked Up` / `Out for Delivery`. |
+| `delivery_zones/{zoneId}` | Configurable Cambodia delivery zone fees | Public read; Admin write. |
+| `delivery_otps/{orderId}` | Salted SHA-256 6-digit OTP verification records | `allow read, write: if false;` (Firebase Admin SDK backend only). |
+| `settings/payments` | Store ABA & ACLEDA KHQR merchant details | Public read; Admin write. |
 
 ---
 
-## 11. Running the Customer Application
+## 10. Running Customer, Driver & Admin Apps
 
-- **Android / iOS Emulator or Device:**
+- **Web (Customer, Admin & Driver):**
   ```bash
-  flutter run
+  flutter run -d chrome --dart-define-from-file=config/cloudinary.public.json
   ```
-- **Customer Web Application (Chrome):**
+- **Android / iOS Device:**
   ```bash
-  flutter run -d chrome
+  flutter run --dart-define-from-file=config/cloudinary.public.json
   ```
-  Click **Browse Store as Guest** or sign in to shop.
+- **Live URLs:**
+  - Customer Storefront: https://smart-shoe-store-92523.web.app
+  - Admin Web Dashboard: https://smart-shoe-store-92523.web.app/#/admin-login
+  - Driver Dashboard: https://smart-shoe-store-92523.web.app/#/driver
+  - Signing & Delivery Backend: https://m3-shoes-signer.vercel.app/api/health
 
 ---
 
-## 12. Running the Admin Dashboard
-
-- Launch Flutter Web (`flutter run -d chrome`) or open the live Admin URL:
-  - **Admin Portal:** https://smart-shoe-store-92523.web.app/#/admin-login
-- Sign in with an account whose Firestore `users/{uid}.role` is `"admin"`.
-
----
-
-## 13. Testing Instructions
+## 11. Testing & Verification Commands
 
 ```bash
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
-node --test cloudinary_signer/test/signer.test.mjs
+cd cloudinary_signer && npm test
 ```
 
-See [docs/testing/Testing_Report.md](docs/testing/Testing_Report.md) for the full automated and manual QA test matrix.
+Latest automated verification: **118 / 118 passing tests** (`44` Flutter unit & widget tests, `17` Node.js backend security/OTP/rate-limit tests, `46` Firebase Emulator Auth/Firestore/Storage RBAC tests, and `11` 3-account end-to-end delivery workflow tests) with **0 analyzer issues**.
 
 ---
 
-## 14. Screenshots
+## 12. Screenshots
 
 | Customer Login | Customer Home (Mobile) | Categories | Dark Mode |
 | :---: | :---: | :---: | :---: |
@@ -221,34 +223,17 @@ See [docs/testing/Testing_Report.md](docs/testing/Testing_Report.md) for the ful
 
 ---
 
-## 15. Live Demonstration Links
+## 13. Known Limitations
 
-- **Live Customer & Storefront Website:** https://smart-shoe-store-92523.web.app
-- **Live Admin Web Dashboard:** https://smart-shoe-store-92523.web.app/#/admin-login
-- **GitHub Repository:** https://github.com/vidtsugikuni/Smart-Shoes-Store
-
----
-
-## 16. Known Limitations
-
-- **Bank Payment Verification:** ABA Bank and ACLEDA Bank KHQR transfers are confirmed via manual admin verification (`Awaiting Verification` → `Paid`) rather than automated live banking webhook APIs, which require registered business merchant contracts.
-- **Cloudinary Signer Deployment:** Because Firebase Storage requires Blaze billing (credit card), media uploads use **Cloudinary Free + `cloudinary_signer/`**. Live device uploads require setting your public Cloudinary Cloud Name and deploying `cloudinary_signer/` on Vercel Hobby Free / Render Free with your server-side environment variables; existing external image URLs continue displaying immediately.
-- **Single-Currency Display Base:** Prices are stored in USD and converted to KHR (`4,100 KHR/USD`) inside the KHQR payment dialog using a fixed display rate.
+- **Bank Payment Verification:** ABA Bank and ACLEDA Bank KHQR transfers use manual administrator verification (`Awaiting Verification` → `Paid`) because automated real-time bank webhooks require commercial Bakong/merchant API contracts.
+- **Foreground GPS Tracking:** Driver live tracking uses foreground ("while using the app") GPS updates throttled to reduce Firestore writes and automatically stops/purges coordinates upon delivery or cancellation.
+- **Firebase Admin SDK Key on Vercel:** Live production signed Cloudinary uploads, `/api/delivery-otp`, and `/api/order-quote` require setting `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel Production.
 
 ---
 
-## 17. Future Improvements
-
-- Real-time ABA PayWay / Bakong KHQR webhook integration for automatic payment confirmation.
-- Firebase Cloud Messaging (FCM) push notifications for order status transitions.
-- Server-side Cloud Functions for coupon validation, invoice PDF receipts, and inventory audit logs.
-- Multi-language UI localization (English & Khmer) across all storefront and admin screens.
-
----
-
-## 18. Author Information
+## 14. Author Information
 
 - **Student Name:** NGY David
 - **Major:** Information Technology Engineering
-- **Project:** M3 Shoes Store — Mobile E-Commerce and Inventory Management System
+- **Project:** M3 Shoes Store — Mobile-Based Shoe Ordering, Inventory, and Delivery Management System
 - **GitHub:** https://github.com/vidtsugikuni
