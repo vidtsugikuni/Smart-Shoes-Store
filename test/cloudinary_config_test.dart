@@ -49,7 +49,10 @@ void main() {
       expect(request.url.toString(),
           'https://api.cloudinary.com/v1_1/$expectedCloud/image/upload');
       expect(request.method, 'POST');
-      expect(request.body, contains('mock-signature'));
+      // Multipart bodies contain binary image bytes; decode only for this
+      // mock assertion, allowing malformed UTF-8 in the image payload.
+      expect(utf8.decode(request.bodyBytes, allowMalformed: true),
+          contains('mock-signature'));
       return http.Response(jsonEncode({
         'secure_url':
             'https://res.cloudinary.com/$expectedCloud/image/upload/sample.png',
