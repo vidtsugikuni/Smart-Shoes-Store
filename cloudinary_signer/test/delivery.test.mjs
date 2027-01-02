@@ -7,6 +7,7 @@ import {
   handleVerifyDeliveryOtp,
 } from '../lib/delivery_core.js';
 import { checkRateLimit, resetRateLimiter } from '../lib/rate_limit.js';
+import { parseServiceAccountConfig } from '../lib/firebase_verify.js';
 
 const fakeVerify = async (token) => {
   if (token === 'admin-jwt') return { uid: 'admin-1', role: 'admin' };
@@ -462,4 +463,29 @@ test('rate limiter enforces per-IP sliding window and resets after expiry', () =
 
   const afterWindow = checkRateLimit('1.2.3.4:/api/delivery-otp', { limit: 3, windowMs: 10_000, nowMs: t0 + 11_000 });
   assert.equal(afterWindow.allowed, true);
+});
+
+test('parseServiceAccountConfig handles raw JSON, escaped newlines, base64 JSON, and rejects malformed input', () => {
+  const sample = {
+    project_id: 'smart-shoe-store-92523',
+    client_email: 'firebase-adminsdk@smart-shoe-store-92523.iam.gserviceaccount.com',
+    private_key: '-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----\\n',
+  };
+
+  const fromRaw = parseServiceAccountConfig({
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify(sample),
+  });
+  assert.equal(fromRaw.project_id, 'smart-shoe-store-92523');
+  assert.ok(fromRaw.private_key.includes('\nABC\n'));
+
+  const fromB64 = parseServiceAccountConfig({
+    FIREBASE_SERVICE_ACCOUNT_JSON: Buffer.from(JSON.stringify(sample)).toString('base64'),
+  });
+  assert.equal(fromB64.client_email, sample.client_email);
+
+  assert.throws(
+    () => parseServiceAccountConfig({ FIREBASE_SERVICE_ACCOUNT_JSON: 'not-valid-json' }),
+    /not valid JSON/
+  );
+  assert.throws(() => parseServiceAccountConfig({}), /not configured/);
 });
