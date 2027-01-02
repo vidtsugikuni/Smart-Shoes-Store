@@ -72,6 +72,7 @@ class StoreOrder {
   final double? deliveryLongitude;
   final String deliveryStatus;
   final String deliveryNotes;
+  final bool deliveryArchived;
   final DateTime? assignedAt;
   final DateTime? pickedUpAt;
   final DateTime? deliveredAt;
@@ -107,6 +108,7 @@ class StoreOrder {
     this.deliveryLongitude,
     this.deliveryStatus = '',
     this.deliveryNotes = '',
+    this.deliveryArchived = false,
     this.assignedAt,
     this.pickedUpAt,
     this.deliveredAt,
@@ -124,6 +126,20 @@ class StoreOrder {
   String get effectiveDeliveryStatus => deliveryStatus.trim().isNotEmpty
       ? deliveryStatus
       : DeliveryConstants.normalizeStatus(status);
+
+  /// Archive affects only the admin dispatch list, never order/payment history.
+  bool get isTerminalDelivery {
+    final current = DeliveryConstants.normalizeStatus(status);
+    final delivery = DeliveryConstants.normalizeStatus(effectiveDeliveryStatus);
+    return current == delivery &&
+        const {'Delivered', 'Cancelled', 'Returned'}.contains(current);
+  }
+
+  bool get canArchiveDelivery => isTerminalDelivery &&
+      paymentStatus != 'Awaiting Verification' &&
+      !(codCollectedAmount > 0 && !codSettled);
+
+  bool get isDeliveryArchived => deliveryArchived && canArchiveDelivery;
 
   bool get hasDriver => driverId.trim().isNotEmpty;
 
@@ -149,6 +165,7 @@ class StoreOrder {
     double? deliveryLongitude,
     String? deliveryStatus,
     String? deliveryNotes,
+    bool? deliveryArchived,
     DateTime? assignedAt,
     DateTime? pickedUpAt,
     DateTime? deliveredAt,
@@ -184,6 +201,7 @@ class StoreOrder {
         deliveryLongitude: deliveryLongitude ?? this.deliveryLongitude,
         deliveryStatus: deliveryStatus ?? this.deliveryStatus,
         deliveryNotes: deliveryNotes ?? this.deliveryNotes,
+        deliveryArchived: deliveryArchived ?? this.deliveryArchived,
         assignedAt: assignedAt ?? this.assignedAt,
         pickedUpAt: pickedUpAt ?? this.pickedUpAt,
         deliveredAt: deliveredAt ?? this.deliveredAt,
@@ -246,6 +264,7 @@ class StoreOrder {
       deliveryLongitude: (m['deliveryLongitude'] as num?)?.toDouble(),
       deliveryStatus: parsedDeliveryStatus,
       deliveryNotes: (m['deliveryNotes'] ?? '').toString(),
+      deliveryArchived: m['deliveryArchived'] == true,
       assignedAt: _parseNullableDate(m['assignedAt']),
       pickedUpAt: _parseNullableDate(m['pickedUpAt']),
       deliveredAt: _parseNullableDate(m['deliveredAt']),
@@ -283,6 +302,7 @@ class StoreOrder {
         if (deliveryLatitude != null) 'deliveryLatitude': deliveryLatitude,
         if (deliveryLongitude != null) 'deliveryLongitude': deliveryLongitude,
         if (deliveryNotes.isNotEmpty) 'deliveryNotes': deliveryNotes,
+        if (deliveryArchived) 'deliveryArchived': true,
         if (assignedAt != null)
           'assignedAt': assignedAt!.toUtc().toIso8601String(),
         if (pickedUpAt != null)
