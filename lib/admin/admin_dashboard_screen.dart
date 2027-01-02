@@ -498,7 +498,6 @@ class _StatCard extends StatelessWidget {
             ),
           ),
         ),
-        key: ValueKey(stats.length),
       ),
     );
   }
@@ -711,6 +710,7 @@ class _MonthlyOrdersCard extends StatelessWidget {
             ),
           ),
         ),
+        key: ValueKey(stats.length),
       ),
     );
   }
