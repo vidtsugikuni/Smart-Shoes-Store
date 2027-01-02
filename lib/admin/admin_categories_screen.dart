@@ -324,6 +324,11 @@ class AdminCategoriesScreen extends StatelessWidget {
                                 !removeExistingImage))
                           const SizedBox(width: 10),
                         OutlinedButton.icon(
+                          // The global outlined-button theme fills its parent.
+                          // Inside this Row, use a finite minimum width.
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
                           onPressed: saving
                               ? null
                               : () async {

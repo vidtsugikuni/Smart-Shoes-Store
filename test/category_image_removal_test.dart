@@ -1,3 +1,9 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:smart_shoe_store/admin/admin_categories_screen.dart';
+import 'package:smart_shoe_store/config/theme.dart';
+import 'package:smart_shoe_store/providers/product_provider.dart';
+import 'package:smart_shoe_store/widgets/shoe_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:smart_shoe_store/models/category.dart';
@@ -191,6 +197,70 @@ void main() {
       expect(storage.deletedUrls, [_original.imageUrl]);
       expect(storage.deletedPublicIds, [_original.imagePublicId]);
       expect(events, ['upload', 'save', 'delete', 'load']);
+    });
+
+    testWidgets('Admin removes thumbnail, saves, and refreshes fallback icon',
+        (tester) async {
+      final events = <String>[];
+      final firestore = _MergeFirestore(events);
+      final storage = _RecordingStorage(events);
+      final provider = CategoryProvider(
+        enableFirebase: false,
+        firestoreService: firestore,
+        storageService: storage,
+      );
+      final products = ProductProvider(enableFirebase: false);
+      addTearDown(provider.dispose);
+      addTearDown(products.dispose);
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await provider.load(activeOnly: false);
+      events.clear();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<CategoryProvider>.value(value: provider),
+            ChangeNotifierProvider<ProductProvider>.value(value: products),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const AdminCategoriesScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(ShoeImage), findsOneWidget);
+      expect(find.text(_original.name), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Edit Category'), findsOneWidget);
+      final removeButton = find.byTooltip('Remove image');
+      expect(removeButton, findsOneWidget);
+      await tester.ensureVisible(removeButton);
+      await tester.tap(removeButton);
+      await tester.pump();
+      expect(find.text('Upload Image'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Edit Category'), findsNothing);
+      expect(find.byType(ShoeImage), findsNothing);
+      expect(find.text(_original.icon), findsOneWidget);
+      expect(firestore.document['imageUrl'], '');
+      expect(firestore.document['imagePublicId'], '');
+      expect(events, ['save', 'delete', 'load']);
+
+      await provider.load(activeOnly: false);
+      await tester.pump();
+      expect(find.byType(ShoeImage), findsNothing);
+      expect(find.text(_original.icon), findsOneWidget);
+      expect(find.text(_original.name), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
   });
 }
