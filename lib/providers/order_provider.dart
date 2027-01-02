@@ -34,6 +34,8 @@ class OrderProvider extends ChangeNotifier {
   String? _feedScope;
   int _feedGeneration = 0;
   int _feedRevision = 0;
+  final Set<String> _archivingDeliveries = {};
+  bool isArchivingDelivery(String orderId) => _archivingDeliveries.contains(orderId);
 
   bool get hasLiveOrderFeed => _orderFeed != null;
 
@@ -296,6 +298,40 @@ class OrderProvider extends ChangeNotifier {
       errorMessage = AppException.fromError(e).message;
     } finally {
       loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setDeliveryArchived(String orderId, bool archived, {
+    required String adminUid,
+  }) async {
+    if (_firestore == null) {
+      throw const AppException('Database is unavailable. Delivery was not changed.');
+    }
+    final index = orders.indexWhere((o) => o.id == orderId);
+    if (index == -1) throw const AppException('Order not found.');
+    if (archived && !orders[index].canArchiveDelivery) {
+      throw const AppException('Finish the delivery and settle outstanding payments first.');
+    }
+    if (!_archivingDeliveries.add(orderId)) {
+      throw const AppException('This delivery is already being updated.');
+    }
+    final generation = _feedGeneration;
+    notifyListeners();
+    try {
+      await _firestore.setDeliveryArchived(orderId, archived, adminUid: adminUid);
+      if (generation == _feedGeneration) {
+        final currentIndex = orders.indexWhere((o) => o.id == orderId);
+        if (currentIndex != -1) {
+          orders[currentIndex] = orders[currentIndex].copyWith(deliveryArchived: archived);
+          _feedRevision++;
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      throw AppException.fromError(e);
+    } finally {
+      _archivingDeliveries.remove(orderId);
       notifyListeners();
     }
   }
