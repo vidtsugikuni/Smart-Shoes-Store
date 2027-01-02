@@ -138,10 +138,7 @@ class DeliveryProvider extends ChangeNotifier {
     if (_service == null) return;
     try {
       if (seedIfEmpty) {
-        final generation = _adminFeedGeneration;
-      final deliveriesRevision = _adminRecordsRevision;
-      final driversRevision = _adminDriversRevision;
-      await _service.seedDefaultZonesIfEmpty();
+        await _service.seedDefaultZonesIfEmpty();
       }
       zones = await _service.fetchDeliveryZones();
       notifyListeners();
@@ -203,6 +200,9 @@ class DeliveryProvider extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
+      final generation = _adminFeedGeneration;
+      final deliveriesRevision = _adminRecordsRevision;
+      final driversRevision = _adminDriversRevision;
       await _service.seedDefaultZonesIfEmpty();
       final results = await Future.wait([
         _service.fetchDeliveryZones(),
