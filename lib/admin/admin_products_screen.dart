@@ -172,7 +172,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                                       ),
                                     ),
                                     IconButton(
-                                      onPressed: () => _openProductDialog(
+                                      onPressed: productProvider.isDeleting(p.id)
+                                          ? null : () => _openProductDialog(
                                         context,
                                         product: p,
                                       ),
@@ -183,12 +184,16 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                                       ),
                                     ),
                                     IconButton(
-                                      onPressed: () => _confirmDelete(p),
+                                      onPressed: productProvider.isDeleting(p.id)
+                                          ? null : () => _confirmDelete(p),
                                       tooltip: 'Delete product',
-                                      icon: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        color: AppColors.error,
-                                      ),
+                                      icon: productProvider.isDeleting(p.id)
+                                          ? const SizedBox(width: 20, height: 20,
+                                              child: CircularProgressIndicator(strokeWidth: 2))
+                                          : const Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: AppColors.error,
+                                            ),
                                     ),
                                   ],
                                 ),
@@ -226,7 +231,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Product'),
-        content: Text('Remove "${product.name}" from the catalog?'),
+        content: Text('Remove "${product.name}" from the catalog? Historical orders and their photos will be preserved. Products in open orders cannot be deleted.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -245,11 +250,19 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await context.read<ProductProvider>().delete(product.id);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${product.name} deleted.')),
-        );
+      try {
+        await context.read<ProductProvider>().delete(product.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${product.name} removed from the catalog.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not delete product: $e')),
+          );
+        }
       }
     }
   }
