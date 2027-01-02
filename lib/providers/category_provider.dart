@@ -16,6 +16,9 @@ class CategoryProvider extends ChangeNotifier {
   bool loading = false;
   bool usingDemoData = false;
   String? errorMessage;
+  int _categoryRevision = 0;
+  final Set<String> _deletingIds = {};
+  bool isDeleting(String id) => _deletingIds.contains(id);
 
   CategoryProvider({
     FirestoreService? firestoreService,
@@ -43,9 +46,13 @@ class CategoryProvider extends ChangeNotifier {
     loading = true;
     errorMessage = null;
     notifyListeners();
+    final revision = _categoryRevision;
     try {
-      categories = await _firestore.fetchCategories(activeOnly: activeOnly);
-      usingDemoData = false;
+      final result = await _firestore.fetchCategories(activeOnly: activeOnly);
+      if (revision == _categoryRevision) {
+        categories = result;
+        usingDemoData = false;
+      }
     } catch (e) {
       errorMessage = AppException.fromError(e).message;
     } finally {
@@ -132,26 +139,40 @@ class CategoryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> delete(String id) async {
-    if (_firestore == null) return;
+  /// Returns false only when the category was removed but media cleanup failed.
+  Future<bool> delete(String id) async {
+    if (_firestore == null) {
+      throw const AppException('Database is unavailable. Category was not deleted.');
+    }
+    if (!_deletingIds.add(id)) {
+      throw const AppException('This category is already being deleted.');
+    }
+    notifyListeners();
     try {
       final existing = findById(id);
       await _firestore.deleteCategory(id);
-      if (existing != null &&
-          existing.imageUrl.isNotEmpty &&
-          _storage != null) {
-        await _storage
-            .deleteImage(
-              imageUrl: existing.imageUrl,
-              publicId: existing.imagePublicId,
-              target: 'category',
-              entityId: existing.id,
-            )
-            .catchError((_) {});
+      _categoryRevision++;
+      categories = categories.where((c) => c.id != id).toList();
+      errorMessage = null;
+      notifyListeners();
+      if (existing != null && existing.imageUrl.isNotEmpty && _storage != null) {
+        try {
+          await _storage.deleteImage(
+            imageUrl: existing.imageUrl,
+            publicId: existing.imagePublicId,
+            target: 'category',
+            entityId: existing.id,
+          );
+        } catch (_) {
+          return false;
+        }
       }
-      await load(activeOnly: false);
+      return true;
     } catch (e) {
       throw AppException.fromError(e);
+    } finally {
+      _deletingIds.remove(id);
+      notifyListeners();
     }
   }
 }
