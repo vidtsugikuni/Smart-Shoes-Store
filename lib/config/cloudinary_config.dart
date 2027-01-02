@@ -1,6 +1,8 @@
 /// Public Cloudinary client configuration (contains NO API secrets).
 ///
-/// Pass values at build/run time via `--dart-define`:
+/// Normal M3 Shoes Store launches use the public project defaults below.
+/// Keep them in sync with config/cloudinary.public.json.
+/// Override them at build/run time via `--dart-define` when using another backend:
 /// ```bash
 /// flutter run -d chrome \
 ///   --dart-define=CLOUDINARY_CLOUD_NAME=your_cloud_name \
@@ -12,14 +14,14 @@ class CloudinaryConfig {
   /// Public Cloudinary cloud name (safe for client apps).
   static const String cloudName = String.fromEnvironment(
     'CLOUDINARY_CLOUD_NAME',
-    defaultValue: 'YOUR_CLOUD_NAME',
+    defaultValue: 'bgfxrpxs',
   );
 
   /// Base HTTPS URL of the free-tier signing backend (`cloudinary_signer/`).
   /// Example: `https://m3-shoes-signer.vercel.app` or `http://localhost:8787`.
   static const String signerBaseUrl = String.fromEnvironment(
     'CLOUDINARY_SIGNER_URL',
-    defaultValue: '',
+    defaultValue: 'https://m3-shoes-signer.vercel.app',
   );
 
   static bool get hasValidCloudName =>
