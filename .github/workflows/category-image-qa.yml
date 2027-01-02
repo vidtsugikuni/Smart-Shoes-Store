@@ -1,9 +1,10 @@
-name: Category image verification (QA only)
+name: Flutter admin and category QA (no deployment)
 
 on:
   push:
     branches:
       - qa/category-image-verification
+      - qa/admin-dashboard-refresh
   workflow_dispatch:
 
 permissions:
@@ -27,6 +28,8 @@ jobs:
         run: flutter pub get
       - name: Run category image regression and UI tests
         run: flutter test --reporter expanded test/category_image_removal_test.dart
+      - name: Run admin dashboard responsive regression
+        run: flutter test --reporter expanded test/admin_dashboard_refresh_test.dart
       - name: Run all Flutter tests
         run: flutter test --reporter expanded
       - name: Generate QA-only Firebase web options
@@ -58,5 +61,5 @@ jobs:
           path: build/web
           retention-days: 7
           if-no-files-found: error
-      - name: Run category regression in headless Chrome (no production writes)
-        run: flutter test --platform chrome --reporter expanded test/category_image_removal_test.dart
+      - name: Run admin and category regression in headless Chrome (no production writes)
+        run: flutter test --platform chrome --reporter expanded test/category_image_removal_test.dart test/admin_dashboard_refresh_test.dart

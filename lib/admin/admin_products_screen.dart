@@ -30,6 +30,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     final categories = context.watch<CategoryProvider>().categories;
 
     final filtered = productProvider.products.where((p) {
+      // Soft-deleted products remain in Firestore for historical orders.
+      if (!p.active) return false;
       if (_search.trim().isEmpty) return true;
       final q = _search.toLowerCase();
       return p.name.toLowerCase().contains(q) ||
