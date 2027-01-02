@@ -58,8 +58,10 @@ class ShoeCategory {
   Map<String, dynamic> toMap() => {
         'name': name,
         'icon': icon,
-        if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
-        if (imagePublicId.isNotEmpty) 'imagePublicId': imagePublicId,
+        // Firestore saves categories with merge: true. Explicit empty values
+        // clear removed images instead of retaining their previous references.
+        'imageUrl': imageUrl,
+        'imagePublicId': imagePublicId,
         'description': description,
         'sortOrder': sortOrder,
         'active': active,
