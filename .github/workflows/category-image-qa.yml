@@ -1,0 +1,40 @@
+name: Category image verification (QA only)
+
+on:
+  push:
+    branches:
+      - qa/category-image-verification
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout QA source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Run category image regression and UI tests
+        run: flutter test --reporter expanded test/category_image_removal_test.dart
+      - name: Run all Flutter tests
+        run: flutter test --reporter expanded
+      - name: Build web release (no deployment)
+        run: flutter build web --release --dart-define-from-file=config/cloudinary.public.json
+      - name: Archive local preview build
+        uses: actions/upload-artifact@v4
+        with:
+          name: m3-shoes-store-web-preview
+          path: build/web
+          retention-days: 7
+          if-no-files-found: error
