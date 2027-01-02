@@ -45,11 +45,21 @@ class DeliveryConstants {
     'Out for Delivery',
   };
 
-  /// OpenStreetMap-derived CARTO Voyager tile URL (permits non-commercial app usage).
-  static const String mapTileUrl =
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+  /// Public tiles for low-volume interactive maps. Override the URL and
+  /// attribution for a contracted provider if traffic grows. Do not prefetch.
+  static const String mapTileUrl = String.fromEnvironment(
+    'MAP_TILE_URL',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  );
   static const List<String> mapSubdomains = ['a', 'b', 'c', 'd'];
-  static const String mapAttribution = '© OpenStreetMap contributors © CARTO';
+  static const String mapAttribution = String.fromEnvironment(
+    'MAP_TILE_ATTRIBUTION',
+    defaultValue: '© OpenStreetMap contributors',
+  );
+  static const String mapAttributionUrl = String.fromEnvironment(
+    'MAP_TILE_ATTRIBUTION_URL',
+    defaultValue: 'https://www.openstreetmap.org/copyright',
+  );
 
   /// Default Phnom Penh map center (Independence Monument / Wat Phnom area).
   static const double defaultLat = 11.5564;
