@@ -157,8 +157,8 @@ class AdminCategoriesScreen extends StatelessWidget {
                                               ),
                                             ),
                                             IconButton(
-                                              onPressed: () =>
-                                                  _showCategoryDialog(
+                                              onPressed: categoryProvider.isDeleting(cat.id)
+                                                  ? null : () => _showCategoryDialog(
                                                 context,
                                                 category: cat,
                                               ),
@@ -168,14 +168,19 @@ class AdminCategoriesScreen extends StatelessWidget {
                                               ),
                                             ),
                                             IconButton(
-                                              onPressed: () => _confirmDelete(
+                                              onPressed: categoryProvider.isDeleting(cat.id)
+                                                  ? null : () => _confirmDelete(
                                                 context,
                                                 cat,
                                               ),
-                                              icon: const Icon(
-                                                Icons.delete_outline_rounded,
-                                                color: AppColors.error,
-                                              ),
+                                              tooltip: 'Delete category',
+                                              icon: categoryProvider.isDeleting(cat.id)
+                                                  ? const SizedBox(width: 20, height: 20,
+                                                      child: CircularProgressIndicator(strokeWidth: 2))
+                                                  : const Icon(
+                                                      Icons.delete_outline_rounded,
+                                                      color: AppColors.error,
+                                                    ),
                                             ),
                                           ],
                                         ),
@@ -208,11 +213,19 @@ class AdminCategoriesScreen extends StatelessWidget {
     BuildContext context,
     ShoeCategory category,
   ) async {
+    final products = context.read<ProductProvider>().countForCategory(category.id);
+    if (products > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Move or delete the $products active product(s) in "${category.name}" first.')),
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Category'),
-        content: Text('Permanently delete "${category.name}"?'),
+        content: Text('Permanently delete the empty category "${category.name}"? No products will be deleted.'),
+
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -231,7 +244,22 @@ class AdminCategoriesScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      await context.read<CategoryProvider>().delete(category.id);
+      try {
+        final cleaned = await context.read<CategoryProvider>().delete(category.id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(cleaned
+                ? '${category.name} deleted.'
+                : '${category.name} deleted, but its image cleanup could not finish.')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not delete category: $e')),
+          );
+        }
+      }
     }
   }
 
