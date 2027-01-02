@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_shoe_store/core/constants/delivery_constants.dart';
 import 'package:smart_shoe_store/models/cart_item.dart';
 import 'package:smart_shoe_store/models/delivery_record.dart';
 import 'package:smart_shoe_store/models/driver_profile.dart';
@@ -60,6 +61,14 @@ class _DeliveriesSource implements DeliveryService {
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
+  test('Default map tiles do not require a CARTO API key and include attribution', () {
+    expect(DeliveryConstants.mapTileUrl,
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    expect(DeliveryConstants.mapAttribution, '© OpenStreetMap contributors');
+    expect(Uri.parse(DeliveryConstants.mapAttributionUrl).host,
+        'www.openstreetmap.org');
+  });
+
   test('Map never invents a destination or accepts invalid coordinate pairs', () {
     final data = DeliveryMapData.fromOrder(_order(lat: null, lng: null), null, now: _now);
     expect(data.destination, isNull);
