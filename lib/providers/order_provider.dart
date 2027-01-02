@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../core/constants/delivery_constants.dart';
@@ -29,6 +30,55 @@ class OrderProvider extends ChangeNotifier {
   BankPaymentSettings paymentSettings = const BankPaymentSettings();
   bool loading = false;
   String? errorMessage;
+  StreamSubscription<List<StoreOrder>>? _orderFeed;
+  String? _feedScope;
+  int _feedGeneration = 0;
+  int _feedRevision = 0;
+
+  bool get hasLiveOrderFeed => _orderFeed != null;
+
+  void bindAdminOrders() => _bindOrders('admin', null);
+  void bindCustomerOrders(String userId) => _bindOrders('customer:$userId', userId);
+
+  void _bindOrders(String scope, String? userId) {
+    if (_firestore == null || _feedScope == scope) return;
+    stopOrderFeed();
+    _feedScope = scope;
+    final generation = _feedGeneration;
+    orders = [];
+    loading = true;
+    errorMessage = null;
+    notifyListeners();
+    final stream = userId == null ? _firestore.watchAllOrders() : _firestore.watchOrdersForUser(userId);
+    _orderFeed = stream.listen((value) {
+      if (generation != _feedGeneration) return;
+      _feedRevision++;
+      orders = userId == null ? value : value.where((o) => o.userId == userId).toList();
+      loading = false;
+      errorMessage = null;
+      notifyListeners();
+    }, onError: (Object error) {
+      if (generation != _feedGeneration) return;
+      loading = false;
+      errorMessage = AppException.fromError(error).message;
+      notifyListeners();
+    });
+  }
+
+  void stopOrderFeed({String? scope}) {
+    if (scope != null && _feedScope != scope) return;
+    _feedGeneration++;
+    _orderFeed?.cancel();
+    _orderFeed = null;
+    _feedScope = null;
+  }
+
+  @override
+  void dispose() {
+    stopOrderFeed();
+    super.dispose();
+  }
+
 
   OrderProvider(
       {FirestoreService? firestoreService, bool enableFirebase = true})
@@ -77,11 +127,17 @@ class OrderProvider extends ChangeNotifier {
       throw const AppException('Your cart is empty.');
     }
 
+    final quantities = <String, int>{};
     for (final item in sourceItems) {
-      if (item.product.stock < item.quantity) {
-        throw AppException(
-          'Only ${item.product.stock} left in stock for ${item.product.name}.',
-        );
+      if (item.quantity <= 0 || !item.product.active) {
+        throw const AppException('Your cart contains an unavailable product.');
+      }
+      quantities.update(item.product.id, (q) => q + item.quantity,
+          ifAbsent: () => item.quantity);
+    }
+    for (final item in sourceItems) {
+      if (item.product.stock < quantities[item.product.id]!) {
+        throw AppException('Only ${item.product.stock} left in stock for ${item.product.name}.');
       }
     }
 
@@ -147,7 +203,9 @@ class OrderProvider extends ChangeNotifier {
     if (_firestore != null) {
       await _firestore.createOrder(order);
     }
-    orders = [order, ...orders];
+    if (!hasLiveOrderFeed) {
+      orders = [order, ...orders.where((existing) => existing.id != id)];
+    }
     if (directItems == null) {
       cart.clear();
     }
@@ -198,8 +256,11 @@ class OrderProvider extends ChangeNotifier {
       deliveryStatus: 'Cancelled',
       statusHistory: nextHistory,
     );
-    orders[index] = cancelled;
-    notifyListeners();
+    if (!hasLiveOrderFeed) {
+      final currentIndex = orders.indexWhere((o) => o.id == orderId);
+      if (currentIndex != -1) orders[currentIndex] = cancelled;
+      notifyListeners();
+    }
     return cancelled;
   }
 
@@ -208,8 +269,11 @@ class OrderProvider extends ChangeNotifier {
     loading = true;
     errorMessage = null;
     notifyListeners();
+    final generation = _feedGeneration;
+    final revision = _feedRevision;
     try {
-      orders = await _firestore.fetchOrdersForUser(userId);
+      final result = await _firestore.fetchOrdersForUser(userId);
+      if (generation == _feedGeneration && revision == _feedRevision) orders = result;
     } catch (e) {
       errorMessage = AppException.fromError(e).message;
     } finally {
@@ -223,8 +287,11 @@ class OrderProvider extends ChangeNotifier {
     loading = true;
     errorMessage = null;
     notifyListeners();
+    final generation = _feedGeneration;
+    final revision = _feedRevision;
     try {
-      orders = await _firestore.fetchAllOrders();
+      final result = await _firestore.fetchAllOrders();
+      if (generation == _feedGeneration && revision == _feedRevision) orders = result;
     } catch (e) {
       errorMessage = AppException.fromError(e).message;
     } finally {
@@ -257,7 +324,7 @@ class OrderProvider extends ChangeNotifier {
         historyEntry: entry,
       );
     }
-    if (index != -1) {
+    if (!hasLiveOrderFeed && index != -1) {
       orders[index] = orders[index].copyWith(
         status: status,
         deliveryStatus: DeliveryConstants.normalizeStatus(status),
@@ -285,7 +352,7 @@ class OrderProvider extends ChangeNotifier {
       await _firestore.updatePaymentStatus(orderId, paymentStatus);
     }
     final index = orders.indexWhere((o) => o.id == orderId);
-    if (index != -1) {
+    if (!hasLiveOrderFeed && index != -1) {
       orders[index] = orders[index].copyWith(paymentStatus: paymentStatus);
       notifyListeners();
     }

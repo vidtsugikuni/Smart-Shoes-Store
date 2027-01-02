@@ -1,6 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,9 +7,9 @@ import '../../core/constants/delivery_constants.dart';
 import '../../models/delivery_record.dart';
 import '../../models/store_order.dart';
 import '../../providers/delivery_provider.dart';
-import '../../services/location_service.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/delivery_map_panel.dart';
 
 /// Redesigned Customer Live Order Tracking Screen with:
 /// - Real-time `flutter_map` (Customer Destination + Live Driver GPS + Distance/ETA + Stale warning)
@@ -31,6 +29,26 @@ class OrderTrackingScreen extends StatefulWidget {
 class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   bool _generatingOtp = false;
   String? _otpError;
+  late Stream<StoreOrder?> _orderStream;
+  late Stream<DeliveryRecord?> _deliveryStream;
+
+  void _bindStreams() {
+    final delivery = context.read<DeliveryProvider>();
+    _orderStream = delivery.watchOrder(widget.order.id);
+    _deliveryStream = delivery.watchDelivery(widget.order.id);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bindStreams();
+  }
+
+  @override
+  void didUpdateWidget(covariant OrderTrackingScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.order.id != widget.order.id) _bindStreams();
+  }
 
   Future<void> _callDriver(String phone) async {
     final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
@@ -118,17 +136,15 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final isDark = AppColors.isDark(context);
 
     return StreamBuilder<StoreOrder?>(
-      stream: deliveryProvider.watchOrder(widget.order.id),
+      stream: _orderStream,
       initialData: widget.order,
       builder: (context, orderSnap) {
         final order = orderSnap.data ?? widget.order;
         return StreamBuilder<DeliveryRecord?>(
-          stream: deliveryProvider.watchDelivery(order.id),
+          stream: _deliveryStream,
           builder: (context, deliverySnap) {
             final record = deliverySnap.data;
-            final currentStatus = record?.deliveryStatus.isNotEmpty == true
-                ? record!.deliveryStatus
-                : order.effectiveDeliveryStatus;
+            final currentStatus = order.effectiveDeliveryStatus;
             final history = record != null && record.statusHistory.isNotEmpty
                 ? record.statusHistory
                 : order.statusHistory;
@@ -180,6 +196,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         order: order,
                         record: record,
                         status: currentStatus,
+                    disconnected: orderSnap.hasError || deliverySnap.hasError,
                       ),
                       if (canShowOtp) ...[
                         const SizedBox(height: 14),
@@ -249,24 +266,6 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     required DeliveryRecord? record,
     required String status,
   }) {
-    final destLat = record?.deliveryLatitude ?? order.deliveryLatitude;
-    final destLng = record?.deliveryLongitude ?? order.deliveryLongitude;
-    final drvLat = record?.driverLatitude;
-    final drvLng = record?.driverLongitude;
-
-    String? etaLabel;
-    if (destLat != null &&
-        destLng != null &&
-        drvLat != null &&
-        drvLng != null) {
-      final km = LocationService.distanceKm(
-        LatLng(drvLat, drvLng),
-        LatLng(destLat, destLng),
-      );
-      etaLabel =
-          '${LocationService.formatDistance(km)} away • Est. ${LocationService.estimateEtaText(km)}';
-    }
-
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -327,36 +326,6 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               ),
             ],
           ),
-          if (etaLabel != null &&
-              DeliveryConstants.gpsTrackableStatuses.contains(status)) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.delivery_dining_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    etaLabel,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
           if ((record?.failureReason ?? order.failureReason)?.isNotEmpty ==
               true) ...[
             const SizedBox(height: 10),
@@ -386,207 +355,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     required StoreOrder order,
     required DeliveryRecord? record,
     required String status,
-  }) {
-    final destLat = record?.deliveryLatitude ?? order.deliveryLatitude;
-    final destLng = record?.deliveryLongitude ?? order.deliveryLongitude;
-    final drvLat = record?.driverLatitude;
-    final drvLng = record?.driverLongitude;
-    final trackingActive = record?.trackingActive == true &&
-        DeliveryConstants.gpsTrackableStatuses.contains(status);
-
-    final destPoint =
-        (destLat != null && destLng != null) ? LatLng(destLat, destLng) : null;
-    final driverPoint = (drvLat != null && drvLng != null && trackingActive)
-        ? LatLng(drvLat, drvLng)
-        : null;
-
-    final center = driverPoint ??
-        destPoint ??
-        const LatLng(
-            DeliveryConstants.defaultLat, DeliveryConstants.defaultLng);
-
-    final isStale = trackingActive &&
-        LocationService.isLocationStale(record?.driverLocationUpdatedAt);
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Row(
-              children: [
-                const Icon(Icons.map_rounded, color: AppColors.primary),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Live Delivery Map',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: (trackingActive
-                            ? AppColors.success
-                            : AppColors.textSecondary)
-                        .withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    trackingActive ? 'LIVE GPS' : 'GPS Inactive',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: trackingActive
-                          ? AppColors.success
-                          : AppColors.muted(context),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 240,
-            child: Stack(
-              children: [
-                FlutterMap(
-                  options: MapOptions(
-                    initialCenter: center,
-                    initialZoom: 13.5,
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate: DeliveryConstants.mapTileUrl,
-                      subdomains: DeliveryConstants.mapSubdomains,
-                      userAgentPackageName: 'com.m3shoes.smart_shoe_store',
-                    ),
-                    if (driverPoint != null && destPoint != null)
-                      PolylineLayer(
-                        polylines: [
-                          Polyline(
-                            points: [driverPoint, destPoint],
-                            strokeWidth: 4,
-                            color: AppColors.primary,
-                          ),
-                        ],
-                      ),
-                    MarkerLayer(
-                      markers: [
-                        if (destPoint != null)
-                          Marker(
-                            point: destPoint,
-                            width: 44,
-                            height: 44,
-                            child: const Tooltip(
-                              message: 'Customer Destination',
-                              child: Icon(
-                                Icons.location_pin,
-                                color: AppColors.primary,
-                                size: 42,
-                              ),
-                            ),
-                          ),
-                        if (driverPoint != null)
-                          Marker(
-                            point: driverPoint,
-                            width: 44,
-                            height: 44,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.success,
-                                shape: BoxShape.circle,
-                                border:
-                                    Border.all(color: Colors.white, width: 2.5),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 6,
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.delivery_dining_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-                Positioned(
-                  right: 8,
-                  bottom: 8,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      DeliveryConstants.mapAttribution,
-                      style: TextStyle(color: Colors.white, fontSize: 10),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (trackingActive && record?.driverLocationUpdatedAt != null)
-                  Row(
-                    children: [
-                      Icon(
-                        isStale
-                            ? Icons.warning_amber_rounded
-                            : Icons.gps_fixed_rounded,
-                        size: 16,
-                        color: isStale ? AppColors.warning : AppColors.success,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          isStale
-                              ? 'Driver location may be stale (last updated ${Formatters.dateTime(record!.driverLocationUpdatedAt!)})'
-                              : 'Last driver GPS update: ${Formatters.dateTime(record!.driverLocationUpdatedAt!)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isStale
-                                ? AppColors.warning
-                                : AppColors.muted(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Text(
-                    status == 'Delivered'
-                        ? 'Delivery completed. Driver GPS tracking has been stopped for privacy.'
-                        : 'Live GPS activates automatically when your driver picks up and starts delivering your order.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted(context),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    bool disconnected = false,
+  }) => DeliveryMapPanel(order: order, record: record, disconnected: disconnected);
 
   Widget _buildCustomerOtpCard(
     BuildContext context, {

@@ -1,5 +1,3 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,6 +9,7 @@ import '../providers/auth_provider.dart';
 import '../providers/delivery_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/delivery_map_panel.dart';
 
 /// Driver Order Detail screen with customer address/map, navigation, direct call,
 /// workflow status transitions, COD cash collection confirmation, and 6-digit OTP verification.
@@ -26,6 +25,26 @@ class DriverOrderDetailScreen extends StatefulWidget {
 
 class _DriverOrderDetailScreenState extends State<DriverOrderDetailScreen> {
   bool _busy = false;
+  late Stream<StoreOrder?> _orderStream;
+  late Stream<DeliveryRecord?> _deliveryStream;
+
+  void _bindStreams() {
+    final delivery = context.read<DeliveryProvider>();
+    _orderStream = delivery.watchOrder(widget.order.id);
+    _deliveryStream = delivery.watchDelivery(widget.order.id);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bindStreams();
+  }
+
+  @override
+  void didUpdateWidget(covariant DriverOrderDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.order.id != widget.order.id) _bindStreams();
+  }
 
   Future<void> _callCustomer(String phone) async {
     final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
@@ -39,19 +58,8 @@ class _DriverOrderDetailScreenState extends State<DriverOrderDetailScreen> {
   }
 
   Future<void> _openNavigation(StoreOrder order, DeliveryRecord? record) async {
-    final lat = record?.deliveryLatitude ?? order.deliveryLatitude;
-    final lng = record?.deliveryLongitude ?? order.deliveryLongitude;
-    final Uri uri;
-    if (lat != null && lng != null) {
-      uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng',
-      );
-    } else {
-      final encoded = Uri.encodeComponent(order.address);
-      uri = Uri.parse(
-        'https://www.google.com/maps/search/?api=1&query=$encoded',
-      );
-    }
+    final endpoint = DeliveryMapData.fromOrder(order, record).destination;
+    final uri = deliveryDirectionsUri(order, endpoint);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -334,26 +342,15 @@ class _DriverOrderDetailScreenState extends State<DriverOrderDetailScreen> {
     final delivery = context.watch<DeliveryProvider>();
 
     return StreamBuilder<StoreOrder?>(
-      stream: delivery.watchOrder(widget.order.id),
+      stream: _orderStream,
       initialData: widget.order,
       builder: (context, orderSnap) {
         final order = orderSnap.data ?? widget.order;
         return StreamBuilder<DeliveryRecord?>(
-          stream: delivery.watchDelivery(order.id),
+          stream: _deliveryStream,
           builder: (context, deliverySnap) {
             final record = deliverySnap.data;
-            final status = record?.deliveryStatus.isNotEmpty == true
-                ? record!.deliveryStatus
-                : order.effectiveDeliveryStatus;
-            final destLat = record?.deliveryLatitude ?? order.deliveryLatitude;
-            final destLng =
-                record?.deliveryLongitude ?? order.deliveryLongitude;
-            final destPoint = (destLat != null && destLng != null)
-                ? LatLng(destLat, destLng)
-                : const LatLng(
-                    DeliveryConstants.defaultLat,
-                    DeliveryConstants.defaultLng,
-                  );
+            final status = order.effectiveDeliveryStatus;
 
             final codDue = order.codAmountToCollect;
 
@@ -499,40 +496,10 @@ class _DriverOrderDetailScreenState extends State<DriverOrderDetailScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Destination Map
-                      Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: SizedBox(
-                          height: 210,
-                          child: FlutterMap(
-                            options: MapOptions(
-                              initialCenter: destPoint,
-                              initialZoom: 14,
-                            ),
-                            children: [
-                              TileLayer(
-                                urlTemplate: DeliveryConstants.mapTileUrl,
-                                subdomains: DeliveryConstants.mapSubdomains,
-                                userAgentPackageName:
-                                    'com.m3shoes.smart_shoe_store',
-                              ),
-                              MarkerLayer(
-                                markers: [
-                                  Marker(
-                                    point: destPoint,
-                                    width: 44,
-                                    height: 44,
-                                    child: const Icon(
-                                      Icons.location_pin,
-                                      color: AppColors.primary,
-                                      size: 42,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
+                      DeliveryMapPanel(
+                        order: order,
+                        record: record,
+                        disconnected: orderSnap.hasError || deliverySnap.hasError,
                       ),
                       const SizedBox(height: 14),
 

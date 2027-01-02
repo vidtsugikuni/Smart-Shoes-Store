@@ -1,5 +1,3 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
@@ -15,6 +13,7 @@ import '../providers/delivery_provider.dart';
 import '../providers/order_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/delivery_map_panel.dart';
 
 /// Admin Delivery Management screen featuring:
 /// - 6 Delivery KPI Cards (Total, Pending, Active, Completed, Failed, Available Drivers)
@@ -177,130 +176,88 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
   }
 
   Future<void> _showDeliveryMapAndHistoryDialog(
-    StoreOrder order,
-    DeliveryRecord? record,
+    StoreOrder order, DeliveryRecord? record,
   ) async {
-    final destLat = record?.deliveryLatitude ?? order.deliveryLatitude;
-    final destLng = record?.deliveryLongitude ?? order.deliveryLongitude;
-    final drvLat = record?.driverLatitude;
-    final drvLng = record?.driverLongitude;
-    final center = drvLat != null && drvLng != null
-        ? LatLng(drvLat, drvLng)
-        : (destLat != null && destLng != null
-            ? LatLng(destLat, destLng)
-            : const LatLng(
-                DeliveryConstants.defaultLat,
-                DeliveryConstants.defaultLng,
-              ));
-    final history = record != null && record.statusHistory.isNotEmpty
-        ? record.statusHistory
-        : order.statusHistory;
-
+    final delivery = context.read<DeliveryProvider>();
+    final orderStream = delivery.watchOrder(order.id);
+    final deliveryStream = delivery.watchDelivery(order.id);
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(12),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640, maxHeight: 620),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
-                child: Row(
+          constraints: const BoxConstraints(maxWidth: 680, maxHeight: 700),
+          child: StreamBuilder<StoreOrder?>(
+            stream: orderStream,
+            initialData: order,
+            builder: (context, orderSnap) => StreamBuilder<DeliveryRecord?>(
+              stream: deliveryStream,
+              initialData: record,
+              builder: (context, recordSnap) {
+                final liveOrder = orderSnap.data ?? order;
+                final liveRecord = recordSnap.data;
+                final history = liveRecord != null && liveRecord.statusHistory.isNotEmpty
+                    ? liveRecord.statusHistory : liveOrder.statusHistory;
+                return Column(
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text('Delivery #${order.id}',
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                          ),
+                          IconButton(onPressed: () => Navigator.pop(ctx),
+                              icon: const Icon(Icons.close_rounded)),
+                        ],
+                      ),
+                    ),
                     Expanded(
-                      child: Text(
-                        'Delivery #${order.id} — Map & Audit Log',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
+                      child: ListView(
+                        padding: const EdgeInsets.all(14),
+                        children: [
+                          Wrap(
+                            spacing: 8, runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              StatusBadge(status: liveOrder.effectiveDeliveryStatus),
+                              StatusBadge(status: liveOrder.paymentStatus),
+                              Text(Formatters.currency(liveOrder.total)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(liveOrder.address),
+                          const SizedBox(height: 5),
+                          Text(liveOrder.hasDriver
+                              ? 'Driver: ${liveOrder.driverName}' : 'Driver not assigned'),
+                          const SizedBox(height: 12),
+                          DeliveryMapPanel(
+                            order: liveOrder,
+                            record: liveRecord,
+                            disconnected: orderSnap.hasError || recordSnap.hasError,
+                            showDirections: true,
+                          ),
+                          const SizedBox(height: 16),
+                          const Text('Delivery history',
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          if (history.isEmpty)
+                            const Padding(padding: EdgeInsets.all(12),
+                              child: Text('No status history entries recorded yet.')),
+                          for (final h in history.reversed)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.history_rounded, color: AppColors.primary),
+                              title: Text('${h.previousStatus.isEmpty ? 'Created' : h.previousStatus} → ${h.newStatus}'),
+                              subtitle: Text('${h.notes.isNotEmpty ? '${h.notes}\n' : ''}${Formatters.dateTime(h.updatedAt)} (${h.updatedByRole})'),
+                            ),
+                        ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
                   ],
-                ),
-              ),
-              SizedBox(
-                height: 240,
-                child: FlutterMap(
-                  options: MapOptions(initialCenter: center, initialZoom: 13.5),
-                  children: [
-                    TileLayer(
-                      urlTemplate: DeliveryConstants.mapTileUrl,
-                      subdomains: DeliveryConstants.mapSubdomains,
-                      userAgentPackageName: 'com.m3shoes.smart_shoe_store',
-                    ),
-                    MarkerLayer(
-                      markers: [
-                        if (destLat != null && destLng != null)
-                          Marker(
-                            point: LatLng(destLat, destLng),
-                            width: 42,
-                            height: 42,
-                            child: const Icon(
-                              Icons.location_pin,
-                              color: AppColors.primary,
-                              size: 40,
-                            ),
-                          ),
-                        if (drvLat != null && drvLng != null)
-                          Marker(
-                            point: LatLng(drvLat, drvLng),
-                            width: 40,
-                            height: 40,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.success,
-                                shape: BoxShape.circle,
-                                border:
-                                    Border.all(color: Colors.white, width: 2),
-                              ),
-                              child: const Icon(
-                                Icons.delivery_dining_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: history.isEmpty
-                    ? const Center(
-                        child: Text('No status history entries recorded yet.'),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: history.length,
-                        separatorBuilder: (_, __) => const Divider(height: 12),
-                        itemBuilder: (_, i) {
-                          final h = history[history.length - 1 - i];
-                          return ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(
-                              Icons.history_rounded,
-                              color: AppColors.primary,
-                            ),
-                            title: Text(
-                              '${h.previousStatus.isEmpty ? 'Created' : h.previousStatus} → ${h.newStatus}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(
-                              '${h.notes.isNotEmpty ? '${h.notes}\n' : ''}${Formatters.dateTime(h.updatedAt)} (${h.updatedByRole.isNotEmpty ? h.updatedByRole : h.updatedBy})',
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ),

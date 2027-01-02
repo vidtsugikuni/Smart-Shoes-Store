@@ -10,6 +10,7 @@ import '../providers/delivery_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/theme_toggle_button.dart';
+import '../services/location_service.dart';
 import 'driver_order_detail_screen.dart';
 
 /// Role-protected Delivery Driver Dashboard displaying Online/Offline toggle,
@@ -21,21 +22,38 @@ class DriverDashboardScreen extends StatefulWidget {
   State<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
 }
 
-class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
+class _DriverDashboardScreenState extends State<DriverDashboardScreen>
+    with WidgetsBindingObserver {
+  DeliveryProvider? _driverSession;
   String _tab = 'active';
   bool _togglingOnline = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
       final uid = auth.profile?.id ?? auth.user?.uid;
       if (uid != null && auth.isDriver) {
-        context.read<DeliveryProvider>().bindDriverSession(uid);
+        _driverSession = context.read<DeliveryProvider>();
+        _driverSession!.bindDriverSession(uid);
+        _driverSession!.setGpsForeground(true);
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _driverSession?.setGpsForeground(state == AppLifecycleState.resumed);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _driverSession?.unbindDriverSession(notify: false);
+    super.dispose();
   }
 
   Future<void> _toggleOnline(bool value) async {
@@ -62,6 +80,8 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     final delivery = context.watch<DeliveryProvider>();
     final driver = delivery.driverProfile;
     final isOnline = driver?.isOnline ?? false;
+    final gpsLive = delivery.isGpsTrackingActive && delivery.gpsErrorMessage == null &&
+        !LocationService.isLocationStale(delivery.lastGpsUploadAt);
 
     final List<StoreOrder> visibleOrders = switch (_tab) {
       'completed' => delivery.driverCompletedOrders,
@@ -175,10 +195,10 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            delivery.isGpsTrackingActive
+                            gpsLive
                                 ? Icons.gps_fixed_rounded
                                 : Icons.gps_not_fixed_rounded,
-                            color: delivery.isGpsTrackingActive
+                            color: gpsLive
                                 ? Colors.greenAccent
                                 : Colors.white70,
                             size: 18,
@@ -186,10 +206,12 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              delivery.isGpsTrackingActive
+                              gpsLive
                                   ? 'Live foreground GPS sharing active for ${delivery.driverTrackableOrders.length} delivery(s)'
                                   : (delivery.gpsErrorMessage ??
-                                      'Foreground GPS activates only during Picked Up / Out for Delivery trips.'),
+                                      (delivery.isGpsTrackingActive
+                                          ? 'Waiting for a fresh GPS fix…'
+                                          : 'Foreground GPS activates only during Picked Up / Out for Delivery trips.')),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -200,6 +222,13 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                         ],
                       ),
                     ),
+                    if (isOnline && delivery.driverTrackableOrders.isNotEmpty && !gpsLive)
+                      TextButton.icon(
+                        onPressed: delivery.retryGpsTracking,
+                        style: TextButton.styleFrom(foregroundColor: Colors.white),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Retry GPS'),
+                      ),
                   ],
                 ),
               ),
@@ -448,7 +477,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                         size: 14,
                         color: AppColors.success,
                       ),
-                      label: Text('GPS Live', style: TextStyle(fontSize: 11)),
+                      label: Text('GPS trip', style: TextStyle(fontSize: 11)),
                     ),
                 ],
               ),

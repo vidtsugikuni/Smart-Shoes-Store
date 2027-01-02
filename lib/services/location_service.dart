@@ -45,6 +45,9 @@ class LocationService {
           timeLimit: Duration(seconds: 15),
         ),
       );
+      if (DateTime.now().difference(position.timestamp).abs() > const Duration(minutes: 2)) {
+        throw const AppException('The device returned an old GPS fix. Please try again.');
+      }
       return LatLng(position.latitude, position.longitude);
     } catch (e) {
       throw AppException(
@@ -93,6 +96,6 @@ class LocationService {
   static bool isLocationStale(DateTime? updatedAt, {DateTime? now}) {
     if (updatedAt == null) return true;
     final ref = now ?? DateTime.now();
-    return ref.difference(updatedAt) > DeliveryConstants.staleLocationThreshold;
+    return ref.difference(updatedAt).abs() > DeliveryConstants.staleLocationThreshold;
   }
 }

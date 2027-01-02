@@ -23,6 +23,8 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   String _selectedStatus = 'All';
+  OrderProvider? _liveOrders;
+  String? _liveUid;
 
   @override
   void initState() {
@@ -34,8 +36,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final auth = context.read<AuthProvider>();
     final uid = auth.profile?.id ?? auth.user?.uid;
     if (uid != null) {
-      await context.read<OrderProvider>().loadForUser(uid);
+      _liveOrders = context.read<OrderProvider>();
+      _liveUid = uid;
+      _liveOrders!.bindCustomerOrders(uid);
+      await _liveOrders!.loadForUser(uid);
     }
+  }
+
+  @override
+  void dispose() {
+    if (_liveUid != null) _liveOrders?.stopOrderFeed(scope: 'customer:$_liveUid');
+    super.dispose();
   }
 
   Future<void> _cancelOrder(StoreOrder order) async {
@@ -127,9 +138,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
       'Out for Delivery',
       'Delivery Failed',
     }.toList();
+    final auth = context.watch<AuthProvider>();
+    final uid = auth.profile?.id ?? auth.user?.uid;
+    final ownOrders = provider.orders.where((o) => o.userId == uid).toList();
     final filtered = _selectedStatus == 'All'
-        ? provider.orders
-        : provider.orders
+        ? ownOrders
+        : ownOrders
             .where(
               (o) =>
                   o.status == _selectedStatus ||

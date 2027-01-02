@@ -182,23 +182,28 @@ class FirestoreService {
       await _db.runTransaction((tx) async {
         // 1. Validate & prepare stock decrements for existing Firestore products.
         final productUpdates = <DocumentReference<Map<String, dynamic>>, int>{};
+        final quantities = <String, int>{};
         for (final item in order.items) {
-          final productRef = _db.collection('products').doc(item.productId);
-          final productSnap = await tx.get(productRef);
-          if (productSnap.exists && productSnap.data() != null) {
-            final data = productSnap.data()!;
-            final isActive = data['active'] as bool? ?? true;
-            final currentStock = (data['stock'] as num? ?? 0).toInt();
-            if (!isActive) {
-              throw AppException('${item.name} is no longer available.');
-            }
-            if (currentStock < item.quantity) {
-              throw AppException(
-                'Only $currentStock left in stock for ${item.name}.',
-              );
-            }
-            productUpdates[productRef] = currentStock - item.quantity;
+          if (item.productId.trim().isEmpty || item.quantity <= 0) {
+            throw const AppException('Invalid order item.');
           }
+          quantities.update(item.productId, (q) => q + item.quantity,
+              ifAbsent: () => item.quantity);
+        }
+        for (final entry in quantities.entries) {
+          final productRef = _db.collection('products').doc(entry.key);
+          final productSnap = await tx.get(productRef);
+          if (!productSnap.exists || productSnap.data() == null) {
+            throw const AppException('A product is no longer available. Refresh your cart.');
+          }
+          final data = productSnap.data()!;
+          final name = (data['name'] ?? 'Product').toString();
+          final isActive = data['active'] as bool? ?? true;
+          final currentStock = (data['stock'] as num? ?? 0).toInt();
+          if (!isActive || currentStock < entry.value) {
+            throw AppException('$name is unavailable or has only $currentStock pair(s) left.');
+          }
+          productUpdates[productRef] = currentStock - entry.value;
         }
 
         // 2. Read customer document before writes (Firestore transaction rule).
@@ -244,6 +249,19 @@ class FirestoreService {
       throw AppException.fromError(e);
     }
   }
+
+  /// Role-scoped listeners use the same Firestore rules as one-shot reads.
+  Stream<List<StoreOrder>> watchOrdersForUser(String userId) =>
+      _db.collection('orders').where('userId', isEqualTo: userId)
+          .snapshots().map((snap) => _sortedOrders(snap.docs));
+
+  Stream<List<StoreOrder>> watchAllOrders() =>
+      _db.collection('orders').snapshots().map((snap) => _sortedOrders(snap.docs));
+
+  List<StoreOrder> _sortedOrders(
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) =>
+      docs.map((d) => StoreOrder.fromMap(d.id, d.data())).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   Future<List<StoreOrder>> fetchOrdersForUser(String userId) async {
     try {
@@ -361,13 +379,18 @@ class FirestoreService {
         }
 
         final stockRestores = <DocumentReference<Map<String, dynamic>>, int>{};
-        for (final item in order.items) {
-          final productRef = _db.collection('products').doc(item.productId);
+        final quantities = <String, int>{};
+        for (final item in StoreOrder.fromMap(order.id, orderData).items) {
+          if (item.quantity <= 0) continue;
+          quantities.update(item.productId, (q) => q + item.quantity,
+              ifAbsent: () => item.quantity);
+        }
+        for (final entry in quantities.entries) {
+          final productRef = _db.collection('products').doc(entry.key);
           final productSnap = await tx.get(productRef);
           if (productSnap.exists && productSnap.data() != null) {
-            final currentStock =
-                (productSnap.data()!['stock'] as num? ?? 0).toInt();
-            stockRestores[productRef] = currentStock + item.quantity;
+            final currentStock = (productSnap.data()!['stock'] as num? ?? 0).toInt();
+            stockRestores[productRef] = currentStock + entry.value;
           }
         }
 

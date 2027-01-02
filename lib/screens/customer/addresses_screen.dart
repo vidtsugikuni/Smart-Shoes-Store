@@ -1,4 +1,3 @@
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +9,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/delivery_provider.dart';
 import '../../services/location_service.dart';
 import '../../utils/validators.dart';
+import '../../widgets/delivery_pin_picker.dart';
+import '../../widgets/delivery_map_panel.dart';
 
 /// Customer Delivery Address Management Screen supporting Cambodian address hierarchy,
 /// Khmer Unicode text, GPS auto-locate, manual fallback, and interactive `flutter_map` pin selection.
@@ -391,13 +392,10 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
   }
 
   Future<void> _openMapPicker() async {
-    final initial = LatLng(
-      _latitude ?? DeliveryConstants.defaultLat,
-      _longitude ?? DeliveryConstants.defaultLng,
-    );
+    final initial = deliveryPoint(_latitude, _longitude);
     final picked = await showDialog<LatLng>(
       context: context,
-      builder: (_) => _MapPinPickerDialog(initialLocation: initial),
+      builder: (_) => DeliveryPinPickerDialog(initialLocation: initial),
     );
     if (picked != null && mounted) {
       setState(() {
@@ -692,132 +690,3 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
   }
 }
 
-class _MapPinPickerDialog extends StatefulWidget {
-  final LatLng initialLocation;
-
-  const _MapPinPickerDialog({required this.initialLocation});
-
-  @override
-  State<_MapPinPickerDialog> createState() => _MapPinPickerDialogState();
-}
-
-class _MapPinPickerDialogState extends State<_MapPinPickerDialog> {
-  late LatLng _selected;
-
-  @override
-  void initState() {
-    super.initState();
-    _selected = widget.initialLocation;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 540),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on_rounded,
-                      color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Tap Map to Pin Delivery Location',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  FlutterMap(
-                    options: MapOptions(
-                      initialCenter: _selected,
-                      initialZoom: 14,
-                      onTap: (_, point) => setState(() => _selected = point),
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate: DeliveryConstants.mapTileUrl,
-                        subdomains: DeliveryConstants.mapSubdomains,
-                        userAgentPackageName: 'com.m3shoes.smart_shoe_store',
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: _selected,
-                            width: 44,
-                            height: 44,
-                            child: const Icon(
-                              Icons.location_pin,
-                              color: AppColors.primary,
-                              size: 42,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        DeliveryConstants.mapAttribution,
-                        style: TextStyle(color: Colors.white, fontSize: 10),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => Navigator.pop(context, _selected),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(140, 42),
-                    ),
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('Confirm Pin'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

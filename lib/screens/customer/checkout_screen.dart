@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -18,6 +19,8 @@ import '../../providers/product_provider.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
 import '../../widgets/bank_payment_sheet.dart';
+import '../../widgets/delivery_pin_picker.dart';
+import '../../widgets/delivery_map_panel.dart';
 import 'addresses_screen.dart';
 import 'order_success_screen.dart';
 
@@ -103,6 +106,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
     if (chosen != null && mounted) {
       _applyAddress(chosen);
+    }
+  }
+
+  Future<void> _pickDeliveryPin() async {
+    final pin = await showDialog<LatLng>(
+      context: context,
+      builder: (_) => DeliveryPinPickerDialog(
+        initialLocation: deliveryPoint(_deliveryLatitude, _deliveryLongitude),
+      ),
+    );
+    if (pin != null && mounted) {
+      setState(() { _deliveryLatitude = pin.latitude; _deliveryLongitude = pin.longitude; });
     }
   }
 
@@ -474,6 +489,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _addressController,
+                            onChanged: (_) {
+                              // A manually changed address must not retain a previous pin.
+                              if (_deliveryLatitude != null || _deliveryLongitude != null) {
+                                setState(() { _deliveryLatitude = null; _deliveryLongitude = null; });
+                              }
+                            },
                             maxLines: 3,
                             validator: (v) => Validators.requiredField(
                               v,
@@ -485,6 +506,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               prefixIcon: Icon(Icons.location_on_outlined),
                             ),
                           ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: _pickDeliveryPin,
+                            icon: const Icon(Icons.location_on_outlined),
+                            label: Text(_deliveryLatitude == null ? 'Pin delivery location (optional)' : 'Change delivery map pin'),
+                          ),
+                          if (_deliveryLatitude == null)
+                            Text('Add a map pin so your driver can navigate to the exact drop-off.',
+                              style: TextStyle(fontSize: 12, color: AppColors.muted(context))),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _notesController,

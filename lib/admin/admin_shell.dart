@@ -44,6 +44,8 @@ class _AdminShellState extends State<AdminShell> {
   int _selected = 0;
   bool _collapsed = false;
   bool _refreshing = false;
+  OrderProvider? _liveOrders;
+  DeliveryProvider? _liveDeliveries;
 
   static const _items = [
     _AdminNavItem(
@@ -129,6 +131,10 @@ class _AdminShellState extends State<AdminShell> {
       return;
     }
     setState(() => _refreshing = true);
+    _liveOrders = context.read<OrderProvider>();
+    _liveDeliveries = context.read<DeliveryProvider>();
+    _liveOrders!.bindAdminOrders();
+    _liveDeliveries!.bindAdminDeliveryFeed();
     try {
       await Future.wait([
         context.read<CategoryProvider>().load(activeOnly: false),
@@ -142,7 +148,16 @@ class _AdminShellState extends State<AdminShell> {
     }
   }
 
+  @override
+  void dispose() {
+    _liveOrders?.stopOrderFeed(scope: 'admin');
+    _liveDeliveries?.stopAdminDeliveryFeed();
+    super.dispose();
+  }
+
   Future<void> _logout() async {
+    _liveOrders?.stopOrderFeed(scope: 'admin');
+    _liveDeliveries?.stopAdminDeliveryFeed();
     await context.read<AuthProvider>().logout();
     if (mounted) context.go('/admin-login');
   }

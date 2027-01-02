@@ -28,6 +28,16 @@ class DeliveryProvider extends ChangeNotifier {
   StreamSubscription<DriverProfile?>? _driverProfileSub;
   StreamSubscription<List<StoreOrder>>? _driverOrdersSub;
   StreamSubscription<Position>? _gpsSub;
+  Timer? _gpsHeartbeat;
+  int _gpsGeneration = 0;
+  bool _gpsStarting = false;
+  bool _gpsForeground = true;
+  bool _gpsWriting = false;
+  StreamSubscription<List<DeliveryRecord>>? _adminDeliveriesSub;
+  StreamSubscription<List<DriverProfile>>? _adminDriversSub;
+  int _adminFeedGeneration = 0;
+  int _adminRecordsRevision = 0;
+  int _adminDriversRevision = 0;
   String? _boundDriverId;
 
   bool isGpsTrackingActive = false;
@@ -128,7 +138,10 @@ class DeliveryProvider extends ChangeNotifier {
     if (_service == null) return;
     try {
       if (seedIfEmpty) {
-        await _service.seedDefaultZonesIfEmpty();
+        final generation = _adminFeedGeneration;
+      final deliveriesRevision = _adminRecordsRevision;
+      final driversRevision = _adminDriversRevision;
+      await _service.seedDefaultZonesIfEmpty();
       }
       zones = await _service.fetchDeliveryZones();
       notifyListeners();
@@ -154,6 +167,36 @@ class DeliveryProvider extends ChangeNotifier {
   // Admin Fleet & Delivery Dispatch
   // ---------------------------------------------------------------------------
 
+  void bindAdminDeliveryFeed() {
+    if (_service == null || _adminDeliveriesSub != null) return;
+    final generation = ++_adminFeedGeneration;
+    void error(Object e) {
+      if (generation != _adminFeedGeneration) return;
+      errorMessage = AppException.fromError(e).message;
+      notifyListeners();
+    }
+    _adminDeliveriesSub = _service.watchAllDeliveries().listen((records) {
+      if (generation != _adminFeedGeneration) return;
+      _adminRecordsRevision++;
+      allDeliveries = records;
+      notifyListeners();
+    }, onError: error);
+    _adminDriversSub = _service.watchAllDrivers().listen((profiles) {
+      if (generation != _adminFeedGeneration) return;
+      _adminDriversRevision++;
+      drivers = profiles;
+      notifyListeners();
+    }, onError: error);
+  }
+
+  void stopAdminDeliveryFeed() {
+    _adminFeedGeneration++;
+    _adminDeliveriesSub?.cancel();
+    _adminDriversSub?.cancel();
+    _adminDeliveriesSub = null;
+    _adminDriversSub = null;
+  }
+
   Future<void> loadAdminDeliveryData() async {
     if (_service == null) return;
     loading = true;
@@ -167,8 +210,12 @@ class DeliveryProvider extends ChangeNotifier {
         _service.fetchAllDeliveries(),
       ]);
       zones = results[0] as List<DeliveryZone>;
-      drivers = results[1] as List<DriverProfile>;
-      allDeliveries = results[2] as List<DeliveryRecord>;
+      if (generation == _adminFeedGeneration && driversRevision == _adminDriversRevision) {
+        drivers = results[1] as List<DriverProfile>;
+      }
+      if (generation == _adminFeedGeneration && deliveriesRevision == _adminRecordsRevision) {
+        allDeliveries = results[2] as List<DeliveryRecord>;
+      }
     } catch (e) {
       errorMessage = AppException.fromError(e).message;
     } finally {
@@ -280,13 +327,26 @@ class DeliveryProvider extends ChangeNotifier {
     });
   }
 
-  void unbindDriverSession() {
+  void unbindDriverSession({bool notify = true}) {
     _boundDriverId = null;
     _driverProfileSub?.cancel();
     _driverProfileSub = null;
     _driverOrdersSub?.cancel();
     _driverOrdersSub = null;
-    stopGpsTracking();
+    stopGpsTracking(notify: notify);
+    if (_service != null) {
+      driverProfile = null;
+      driverOrders = [];
+    }
+  }
+
+  Future<void> setGpsForeground(bool foreground) async {
+    _gpsForeground = foreground;
+    if (!foreground) {
+      stopGpsTracking();
+    } else {
+      await _reconcileGpsTracking();
+    }
   }
 
   List<StoreOrder> get driverTrackableOrders => driverOrders
@@ -373,86 +433,120 @@ class DeliveryProvider extends ChangeNotifier {
     final online = driverProfile?.isOnline ?? false;
     final trackable = driverTrackableOrders;
 
-    if (driverId == null || !online || trackable.isEmpty) {
+    if (driverId == null || !online || !_gpsForeground || trackable.isEmpty) {
       stopGpsTracking();
       return;
     }
-    if (isGpsTrackingActive) return;
+    if (isGpsTrackingActive || _gpsStarting) return;
 
     await startForegroundGpsTracking(driverId);
   }
 
-  /// Starts real foreground GPS tracking for active deliveries only.
-  Future<void> startForegroundGpsTracking(String driverId) async {
-    if (_service == null) return;
-    if (isGpsTrackingActive) return;
+  bool _canShareGps(String driverId) =>
+      _gpsForeground && _boundDriverId == driverId && (driverProfile?.isOnline ?? false) &&
+      driverTrackableOrders.isNotEmpty;
 
+  Future<void> retryGpsTracking() async {
+    final driverId = _boundDriverId;
+    if (driverId == null || !_canShareGps(driverId)) return;
+    stopGpsTracking();
+    await startForegroundGpsTracking(driverId);
+  }
+
+  /// GPS is shared only during active, online trips, with a fresh-device-fix
+  /// heartbeat even if the courier is stationary. Never re-send a cached fix.
+  Future<void> startForegroundGpsTracking(String driverId) async {
+    if (_service == null || !_canShareGps(driverId) ||
+        isGpsTrackingActive || _gpsStarting) return;
+    _gpsStarting = true;
+    final generation = ++_gpsGeneration;
     try {
       await _locationService.ensurePermission();
+      if (generation != _gpsGeneration || !_canShareGps(driverId)) return;
       gpsErrorMessage = null;
       isGpsTrackingActive = true;
       notifyListeners();
-
-      // Send an immediate initial fix so the customer map updates right away.
-      try {
-        final firstFix = await _locationService.getCurrentLocation();
-        await _pushGpsFix(driverId, firstFix.latitude, firstFix.longitude);
-      } catch (_) {
-        // Stream will continue attempting updates.
-      }
-
-      _gpsSub = _locationService
-          .foregroundPositionStream(distanceFilterMeters: 20)
-          .listen(
-        (pos) async {
-          final now = DateTime.now();
-          // Throttle Firestore writes to at most once every 12 seconds.
-          if (lastGpsUploadAt != null &&
-              now.difference(lastGpsUploadAt!) < const Duration(seconds: 12)) {
-            return;
-          }
-          await _pushGpsFix(driverId, pos.latitude, pos.longitude);
-        },
-        onError: (Object err) {
-          gpsErrorMessage = AppException.fromError(err).message;
-          notifyListeners();
-        },
-      );
+      _gpsSub = _locationService.foregroundPositionStream(distanceFilterMeters: 20)
+          .listen((pos) {
+        if (generation != _gpsGeneration) return;
+        if (DateTime.now().difference(pos.timestamp).abs() > const Duration(minutes: 2)) return;
+        _pushGpsFix(driverId, pos.latitude, pos.longitude, generation);
+      }, onError: (Object err) {
+        if (generation != _gpsGeneration) return;
+        gpsErrorMessage = AppException.fromError(err).message;
+        notifyListeners();
+      });
+      _gpsHeartbeat = Timer.periodic(const Duration(seconds: 60), (_) {
+        _requestGpsFix(driverId, generation);
+      });
+      await _requestGpsFix(driverId, generation);
     } catch (e) {
-      isGpsTrackingActive = false;
-      gpsErrorMessage = AppException.fromError(e).message;
-      notifyListeners();
+      if (generation == _gpsGeneration) {
+        stopGpsTracking();
+        gpsErrorMessage = AppException.fromError(e).message;
+        notifyListeners();
+      }
+    } finally {
+      if (generation == _gpsGeneration) _gpsStarting = false;
     }
   }
 
-  Future<void> _pushGpsFix(String driverId, double lat, double lng) async {
-    final trackableIds = driverTrackableOrders.map((o) => o.id).toList();
-    if (trackableIds.isEmpty) {
-      stopGpsTracking();
-      return;
-    }
+  Future<void> _requestGpsFix(String driverId, int generation) async {
+    if (generation != _gpsGeneration || !_canShareGps(driverId)) return;
     try {
-      await _service?.updateDriverLocation(
+      final point = await _locationService.getCurrentLocation();
+      await _pushGpsFix(driverId, point.latitude, point.longitude, generation);
+    } catch (e) {
+      if (generation == _gpsGeneration) {
+        gpsErrorMessage = AppException.fromError(e).message;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _pushGpsFix(String driverId, double lat, double lng, int generation) async {
+    if (generation != _gpsGeneration || !_canShareGps(driverId) || _gpsWriting) return;
+    if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) return;
+    final last = lastGpsUploadAt;
+    if (last != null && DateTime.now().difference(last) < const Duration(seconds: 12)) return;
+    final trackableIds = driverTrackableOrders
+        .where((o) => o.driverId == driverId).map((o) => o.id).toList();
+    if (trackableIds.isEmpty) return;
+    _gpsWriting = true;
+    try {
+      await _service!.updateDriverLocation(
         driverId: driverId,
         trackableOrderIds: trackableIds,
         latitude: lat,
         longitude: lng,
       );
-      lastGpsUploadAt = DateTime.now();
-      gpsErrorMessage = null;
-      notifyListeners();
+      if (generation == _gpsGeneration) {
+        lastGpsUploadAt = DateTime.now();
+        gpsErrorMessage = null;
+        notifyListeners();
+      }
     } catch (e) {
-      gpsErrorMessage = AppException.fromError(e).message;
-      notifyListeners();
+      if (generation == _gpsGeneration) {
+        gpsErrorMessage = AppException.fromError(e).message;
+        notifyListeners();
+      }
+    } finally {
+      _gpsWriting = false;
     }
   }
 
-  void stopGpsTracking() {
+  void stopGpsTracking({bool notify = true}) {
+    _gpsGeneration++;
+    _gpsStarting = false;
     _gpsSub?.cancel();
     _gpsSub = null;
+    _gpsHeartbeat?.cancel();
+    _gpsHeartbeat = null;
+    lastGpsUploadAt = null;
+    gpsErrorMessage = null;
     if (isGpsTrackingActive) {
       isGpsTrackingActive = false;
-      notifyListeners();
+      if (notify) notifyListeners();
     }
   }
 
@@ -525,7 +619,8 @@ class DeliveryProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    unbindDriverSession();
+    stopAdminDeliveryFeed();
+    unbindDriverSession(notify: false);
     super.dispose();
   }
 }

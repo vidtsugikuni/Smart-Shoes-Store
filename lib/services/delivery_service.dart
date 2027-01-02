@@ -380,6 +380,18 @@ class DeliveryService {
     });
   }
 
+  Stream<List<DeliveryRecord>> watchAllDeliveries() =>
+      _db.collection('deliveries').snapshots().map((snap) =>
+          snap.docs.map((doc) => DeliveryRecord.fromMap(doc.id, doc.data())).toList());
+
+  Stream<List<DriverProfile>> watchAllDrivers() =>
+      _db.collection('drivers').snapshots().map((snap) =>
+        snap.docs.map((doc) => DriverProfile.fromMap(doc.id, doc.data())).toList()
+          ..sort((a, b) {
+            if (a.isOnline != b.isOnline) return a.isOnline ? -1 : 1;
+            return a.name.compareTo(b.name);
+          }));
+
   Future<List<DeliveryRecord>> fetchAllDeliveries() async {
     try {
       final snap = await _db.collection('deliveries').get();

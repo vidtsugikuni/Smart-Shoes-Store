@@ -5,6 +5,7 @@ on:
     branches:
       - qa/category-image-verification
       - qa/admin-dashboard-refresh
+      - qa/live-delivery-map
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,8 @@ jobs:
         run: flutter test --reporter expanded test/category_image_removal_test.dart
       - name: Run admin dashboard responsive regression
         run: flutter test --reporter expanded test/admin_dashboard_refresh_test.dart
+      - name: Run live delivery map and order regression
+        run: flutter test --reporter expanded test/live_delivery_test.dart
       - name: Run all Flutter tests
         run: flutter test --reporter expanded
       - name: Generate QA-only Firebase web options
@@ -62,4 +65,4 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Run admin and category regression in headless Chrome (no production writes)
-        run: flutter test --platform chrome --reporter expanded test/category_image_removal_test.dart test/admin_dashboard_refresh_test.dart
+        run: flutter test --platform chrome --reporter expanded test/category_image_removal_test.dart test/admin_dashboard_refresh_test.dart test/live_delivery_test.dart
