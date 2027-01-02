@@ -54,6 +54,15 @@ class FirestoreService {
 
   Future<void> deleteCategory(String id) async {
     try {
+      // Do not orphan products that are still available to customers.
+      final linked = await _db.collection('products')
+          .where('categoryId', isEqualTo: id)
+          .get(const GetOptions(source: Source.server));
+      if (linked.docs.any((doc) => doc.data()['active'] != false)) {
+        throw const AppException(
+          'This category still has active products. Move or delete those products first.',
+        );
+      }
       await _db.collection('categories').doc(id).delete();
     } catch (e) {
       throw AppException.fromError(e);
@@ -95,7 +104,28 @@ class FirestoreService {
 
   Future<void> deleteProduct(String id) async {
     try {
-      await _db.collection('products').doc(id).update({'active': false});
+      // Keep the document and images for historical orders. Open orders may
+      // still need to restore stock, so protect items in unresolved orders.
+      final openOrders = await _db.collection('orders').where(
+        'status',
+        whereIn: const [
+          'Pending', 'Confirmed', 'Preparing', 'Processing',
+          'Ready for Pickup', 'Driver Assigned', 'Picked Up',
+          'Out for Delivery', 'Shipping', 'Delivery Failed',
+        ],
+      ).get(const GetOptions(source: Source.server));
+      final inUse = openOrders.docs.any((doc) =>
+          StoreOrder.fromMap(doc.id, doc.data())
+              .items.any((item) => item.productId == id));
+      if (inUse) {
+        throw const AppException(
+          'This product is in an open order. Complete or cancel that order first.',
+        );
+      }
+      await _db.collection('products').doc(id).update({
+        'active': false,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      });
     } catch (e) {
       throw AppException.fromError(e);
     }
@@ -287,6 +317,45 @@ class FirestoreService {
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return orders;
+    } catch (e) {
+      throw AppException.fromError(e);
+    }
+  }
+
+  /// Archive only the admin dispatch entry; keep the order, payment and audit data.
+  Future<void> setDeliveryArchived(String orderId, bool archived, {
+    required String adminUid,
+  }) async {
+    try {
+      await _db.runTransaction((tx) async {
+        final orderRef = _db.collection('orders').doc(orderId);
+        final deliveryRef = _db.collection('deliveries').doc(orderId);
+        final orderSnap = await tx.get(orderRef);
+        final deliverySnap = await tx.get(deliveryRef);
+        if (!orderSnap.exists || orderSnap.data() == null) {
+          throw const AppException('Order not found.');
+        }
+        final order = StoreOrder.fromMap(orderId, orderSnap.data()!);
+        final delivery = deliverySnap.data();
+        if (archived && (!order.canArchiveDelivery ||
+            delivery?['trackingActive'] == true ||
+            (delivery != null &&
+                (delivery['codCollectedAmount'] as num? ?? 0) > 0 &&
+                delivery['codSettled'] != true))) {
+          throw const AppException(
+            'Only finished deliveries with no active tracking or outstanding cash/payment verification can be archived.',
+          );
+        }
+        if (order.deliveryArchived == archived) return;
+        tx.update(orderRef, {
+          'deliveryArchived': archived,
+          'deliveryArchiveHistory': FieldValue.arrayUnion([{
+            'archived': archived,
+            'updatedBy': adminUid,
+            'updatedAt': DateTime.now().toUtc().toIso8601String(),
+          }]),
+        });
+      });
     } catch (e) {
       throw AppException.fromError(e);
     }
