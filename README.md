@@ -158,7 +158,7 @@ cd cloudinary_signer
 vercel --prod
 curl -s https://m3-shoes-signer.vercel.app/api/health
 ```
-Public client config lives in `config/cloudinary.public.json` (contains only the public Cloud Name and backend HTTPS URL — never API secrets).
+Public client config lives in `config/cloudinary.public.json` (contains only the public Cloud Name and backend HTTPS URL — never API secrets). `lib/config/cloudinary_config.dart` uses the same public project defaults so a normal `flutter run -d chrome` or IDE Run/Debug works without extra flags. Keep the two values in sync; explicit `--dart-define` or `--dart-define-from-file` values still override the defaults. After changing any compile-time configuration, stop and restart Flutter (hot reload is not sufficient). API secrets and the Firebase Admin service account must remain on Vercel only.
 
 ---
 
