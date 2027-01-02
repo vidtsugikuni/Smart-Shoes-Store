@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/delivery_constants.dart';
 import '../services/location_service.dart';
@@ -120,9 +121,12 @@ class _DeliveryPinPickerDialogState extends State<DeliveryPinPickerDialog> {
                         color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        DeliveryConstants.mapAttribution,
-                        style: TextStyle(color: Colors.white, fontSize: 10),
+                      child: InkWell(
+                        onTap: () => launchUrl(Uri.parse(DeliveryConstants.mapAttributionUrl)),
+                        child: const Text(
+                          DeliveryConstants.mapAttribution,
+                          style: TextStyle(color: Colors.white, fontSize: 10),
+                        ),
                       ),
                     ),
                   ),
