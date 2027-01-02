@@ -79,7 +79,7 @@ Small and medium footwear retailers commonly rely on chat messages, paper receip
 | **Database & Hosting** | Firebase Authentication, Cloud Firestore (Spark Free), Firebase Hosting |
 | **Trusted Backend** | Node.js serverless API on **Vercel Hobby Free** (`cloudinary_signer/`) with Firebase Admin SDK & per-IP rate limiting |
 | **Media Storage** | **Cloudinary Free** (`bgfxrpxs`) via authenticated SHA-1 signed uploads & deletes |
-| **Maps, GPS & QR** | `flutter_map`, `latlong2` (OpenStreetMap / CARTO Voyager), `geolocator`, `url_launcher`, `qr_flutter`, `fl_chart` |
+| **Maps, GPS & QR** | `flutter_map`, `latlong2` (OpenStreetMap raster tiles), `geolocator`, `url_launcher`, `qr_flutter`, `fl_chart` |
 
 ---
 
@@ -158,6 +158,8 @@ cd cloudinary_signer
 vercel --prod
 curl -s https://m3-shoes-signer.vercel.app/api/health
 ```
+**Delivery map tiles:** The default is the OpenStreetMap standard HTTPS endpoint for low-volume interactive use. Flutter's native tile cache is enabled by `flutter_map` 8.2.2; web relies on browser HTTP caching. Respect the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/), show attribution, and do not bulk download or prefetch. For commercial growth or service-level guarantees, use a contracted tile provider and compile with its public URL and matching attribution using `--dart-define=MAP_TILE_URL=...`, `--dart-define=MAP_TILE_ATTRIBUTION=...`, and `--dart-define=MAP_TILE_ATTRIBUTION_URL=...`. Never embed unrestricted private credentials in Flutter builds.
+
 Public client config lives in `config/cloudinary.public.json` (contains only the public Cloud Name and backend HTTPS URL — never API secrets). `lib/config/cloudinary_config.dart` uses the same public project defaults so a normal `flutter run -d chrome` or IDE Run/Debug works without extra flags. Keep the two values in sync; explicit `--dart-define` or `--dart-define-from-file` values still override the defaults. After changing any compile-time configuration, stop and restart Flutter (hot reload is not sufficient). API secrets and the Firebase Admin service account must remain on Vercel only.
 
 ---
