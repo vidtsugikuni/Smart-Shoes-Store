@@ -19,6 +19,9 @@ class ProductProvider extends ChangeNotifier {
   bool loading = false;
   bool usingDemoData = false;
   String? errorMessage;
+  int _catalogRevision = 0;
+  final Set<String> _deletingIds = {};
+  bool isDeleting(String id) => _deletingIds.contains(id);
 
   String search = '';
   String categoryId = '';
@@ -165,9 +168,13 @@ class ProductProvider extends ChangeNotifier {
     loading = true;
     errorMessage = null;
     notifyListeners();
+    final revision = _catalogRevision;
     try {
-      products = await _firestore.fetchProducts(activeOnly: activeOnly);
-      usingDemoData = false;
+      final result = await _firestore.fetchProducts(activeOnly: activeOnly);
+      if (revision == _catalogRevision) {
+        products = result;
+        usingDemoData = false;
+      }
     } catch (e) {
       errorMessage = AppException.fromError(e).message;
     } finally {
@@ -261,25 +268,26 @@ class ProductProvider extends ChangeNotifier {
   }
 
   Future<void> delete(String id) async {
-    if (_firestore == null) return;
+    if (_firestore == null) {
+      throw const AppException('Database is unavailable. Product was not deleted.');
+    }
+    if (!_deletingIds.add(id)) {
+      throw const AppException('This product is already being deleted.');
+    }
+    notifyListeners();
     try {
-      final existing = findById(id);
       await _firestore.deleteProduct(id);
-      if (existing != null && _storage != null) {
-        for (final url in existing.images) {
-          await _storage
-              .deleteImage(
-                imageUrl: url,
-                publicId: existing.imagePublicIds[url],
-                target: 'product',
-                entityId: existing.id,
-              )
-              .catchError((_) {});
-        }
-      }
-      await load();
+      // A soft delete removes the listing, not its historical Cloudinary images.
+      // A pending refresh must not reinsert the deleted product.
+      _catalogRevision++;
+      products = products.where((p) => p.id != id).toList();
+      errorMessage = null;
+      notifyListeners();
     } catch (e) {
       throw AppException.fromError(e);
+    } finally {
+      _deletingIds.remove(id);
+      notifyListeners();
     }
   }
 
