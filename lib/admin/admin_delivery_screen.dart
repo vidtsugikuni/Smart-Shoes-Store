@@ -11,6 +11,7 @@ import '../models/store_order.dart';
 import '../providers/auth_provider.dart';
 import '../providers/delivery_provider.dart';
 import '../providers/order_provider.dart';
+import '../providers/product_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/delivery_map_panel.dart';
@@ -32,6 +33,8 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
   late final TabController _tabController;
   String _search = '';
   String _statusFilter = 'All';
+  bool _showArchived = false;
+  final Set<String> _cancellingOrders = {};
 
   @override
   void initState() {
@@ -525,9 +528,77 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
     }
   }
 
+  Future<void> _setArchived(StoreOrder order, bool archived) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(archived ? 'Archive delivery' : 'Restore delivery'),
+        content: Text(archived
+            ? 'Remove order #${order.id} from the active delivery list? Its order, payment and tracking history will be preserved.'
+            : 'Return order #${order.id} to the delivery list?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: Text(archived ? 'Archive' : 'Restore')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await context.read<OrderProvider>().setDeliveryArchived(order.id, archived,
+          adminUid: context.read<AuthProvider>().profile?.id ?? 'admin');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(archived ? 'Delivery archived.' : 'Delivery restored.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update delivery: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _cancelDelivery(StoreOrder order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel order and delivery?'),
+        content: Text('Cancel order #${order.id} and restore its stock? '
+            'Payment history is preserved. Any refund must be handled separately.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep order')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel order')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !_cancellingOrders.add(order.id)) return;
+    setState(() {});
+    try {
+      final cancelled = await context.read<OrderProvider>().cancelOrder(order.id, byAdmin: true);
+      if (mounted && cancelled != null) {
+        context.read<ProductProvider>().incrementLocalStock(cancelled.items);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Order cancelled. You can now archive it once payments are settled.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not cancel order: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancellingOrders.remove(order.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final orders = context.watch<OrderProvider>().orders;
+    final allOrders = context.watch<OrderProvider>().orders;
+    final orders = allOrders.where((o) => !o.isDeliveryArchived).toList();
     final delivery = context.watch<DeliveryProvider>();
 
     final recordById = {
@@ -626,7 +697,7 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  _buildDeliveriesTab(orders, recordById),
+                  _buildDeliveriesTab(allOrders, recordById),
                   _buildDriversTab(delivery),
                   _buildZonesTab(delivery),
                 ],
@@ -691,7 +762,9 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
     final deliveryProvider = context.read<DeliveryProvider>();
     final statuses = ['All', ...DeliveryConstants.allStatuses];
 
+    final archivedCount = orders.where((o) => o.isDeliveryArchived).length;
     final filtered = orders.where((o) {
+      if (o.isDeliveryArchived != _showArchived) return false;
       final s = o.effectiveDeliveryStatus;
       final matchStatus = _statusFilter == 'All' || s == _statusFilter;
       final q = _search.trim().toLowerCase();
@@ -713,6 +786,19 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
           ),
         ),
         const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilterChip(
+            label: Text('Archived deliveries ($archivedCount)'),
+            selected: _showArchived,
+            avatar: const Icon(Icons.archive_outlined, size: 16),
+            onSelected: (value) => setState(() {
+              _showArchived = value;
+              _statusFilter = 'All';
+            }),
+          ),
+        ),
+        const SizedBox(height: 8),
         SizedBox(
           height: 38,
           child: ListView.separated(
@@ -752,6 +838,13 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
                     final o = filtered[i];
                     final rec = recordById[o.id];
                     final status = o.effectiveDeliveryStatus;
+                    final archiveBusy = orderProvider.isArchivingDelivery(o.id);
+                    final canArchive = o.canArchiveDelivery &&
+                        rec?.trackingActive != true &&
+                        !((rec?.codCollectedAmount ?? 0) > 0 && rec?.codSettled != true);
+                    final canCancel = !o.isDeliveryArchived &&
+                        DeliveryConstants.canTransition(
+                            fromStatus: o.status, toStatus: 'Cancelled', role: 'admin');
                     final nextAdminStep = switch (status) {
                       'Pending' => 'Confirmed',
                       'Confirmed' => 'Preparing',
@@ -886,6 +979,26 @@ class _AdminDeliveryScreenState extends State<AdminDeliveryScreen>
                                     icon: const Icon(Icons.replay_rounded,
                                         size: 16),
                                     label: const Text('Reschedule'),
+                                  ),
+                                if (canCancel)
+                                  OutlinedButton.icon(
+                                    onPressed: _cancellingOrders.contains(o.id) ? null : () => _cancelDelivery(o),
+                                    icon: const Icon(Icons.cancel_outlined, size: 16),
+                                    label: const Text('Cancel order'),
+                                  ),
+                                if (o.isDeliveryArchived)
+                                  OutlinedButton.icon(
+                                    onPressed: archiveBusy ? null : () => _setArchived(o, false),
+                                    icon: const Icon(Icons.unarchive_outlined, size: 16),
+                                    label: const Text('Restore delivery'),
+                                  )
+                                else if (o.isTerminalDelivery)
+                                  OutlinedButton.icon(
+                                    onPressed: archiveBusy || !canArchive
+                                        ? null : () => _setArchived(o, true),
+                                    icon: const Icon(Icons.archive_outlined, size: 16),
+                                    label: Text(archiveBusy ? 'Archiving…'
+                                        : canArchive ? 'Archive delivery' : 'Settle payment before archiving'),
                                   ),
                                 OutlinedButton.icon(
                                   onPressed: () =>
