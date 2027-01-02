@@ -260,12 +260,19 @@ class _DeliveryMapPanelState extends State<DeliveryMapPanel> {
                       ),
                     ),
                   ),
-                  const Positioned(
+                  Positioned(
                     right: 5, bottom: 5,
-                    child: ColoredBox(color: Colors.black87,
-                      child: Padding(padding: EdgeInsets.all(4),
-                        child: Text(DeliveryConstants.mapAttribution,
-                          style: TextStyle(fontSize: 10, color: Colors.white)))),
+                    child: Material(
+                      color: Colors.black87,
+                      child: InkWell(
+                        onTap: () => launchUrl(Uri.parse(DeliveryConstants.mapAttributionUrl)),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Text(DeliveryConstants.mapAttribution,
+                            style: TextStyle(fontSize: 10, color: Colors.white)),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
